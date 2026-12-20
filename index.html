@@ -6,7 +6,7 @@
 <title>צייד המשרות</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='12' y='22' width='30' height='22' rx='4' fill='white'/%3E%3Cpath d='M21 22v-4a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4' stroke='white' stroke-width='3' fill='none'/%3E%3Ccircle cx='42' cy='40' r='9' fill='%237c3aed' stroke='white' stroke-width='4'/%3E%3Cpath d='M48 46l7 7' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&family=Karantina:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #FFFBF5;
@@ -43,11 +43,32 @@
   header h1 { margin: 0; font-size: 30px; }
   header p { margin: 2px 0 0; opacity: .92; }
 
-  .quote {
-    margin: 16px 0 26px; padding: 12px 18px;
-    border-radius: 12px; background: #FFF1D6;
-    border-inline-start: 6px solid var(--amber);
-    font-weight: 500; transition: opacity .4s;
+  /* ---------- פתקים דביקים עם משפטי חיזוק ---------- */
+  .notes {
+    display: flex; justify-content: center; gap: 28px;
+    margin: 30px 0 30px; padding: 0 10px;
+  }
+  .note {
+    position: relative; flex: 0 1 260px; min-height: 120px;
+    padding: 26px 18px 16px;
+    display: grid; place-items: center; text-align: center;
+    font-family: "Karantina", "Rubik", sans-serif; font-size: 28px; line-height: 1.15;
+    color: #3A3A4A;
+    box-shadow: 0 10px 14px -8px rgba(0,0,0,.25), 0 2px 3px rgba(0,0,0,.06);
+    transform: rotate(var(--tilt));
+    transition: transform .2s;
+  }
+  .note:hover { transform: rotate(0deg) scale(1.03); }
+  .note span { transition: opacity .4s; }
+  .note:nth-child(1) { background: #FFF3A3; --tilt: -3deg; }
+  .note:nth-child(2) { background: #FFD3E8; --tilt: 2deg; }
+  .note:nth-child(3) { background: #CDEBFF; --tilt: -1.5deg; }
+  /* הנעץ */
+  .note::before {
+    content: ""; position: absolute; top: -9px; left: 50%; translate: -50% 0;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FF8A8A, #D62828 60%, #9B1C1C);
+    box-shadow: 0 3px 4px rgba(0,0,0,.3);
   }
 
   section {
@@ -147,6 +168,7 @@
   @media (max-width: 700px) {
     .filters { grid-template-columns: 1fr; }
     header h1 { font-size: 24px; }
+    .note:nth-child(n+2) { display: none; }
   }
 </style>
 </head>
@@ -166,7 +188,11 @@
     </div>
   </header>
 
-  <div class="quote" id="quote"></div>
+  <div class="notes" id="notes">
+    <div class="note"><span></span></div>
+    <div class="note"><span></span></div>
+    <div class="note"><span></span></div>
+  </div>
 
   <!-- הוספת חברה -->
   <section>
@@ -244,15 +270,19 @@ async function api(path, options = {}) {
   return data;
 }
 
-/* ---------- משפטי חיזוק ---------- */
+/* ---------- משפטי חיזוק על פתקים ---------- */
+const noteSpans = [...document.querySelectorAll(".note span")];
 let quoteI = Math.floor(Math.random() * QUOTES.length);
+let noteI = 0;
+noteSpans.forEach(s => s.textContent = QUOTES[quoteI++ % QUOTES.length]);
+
+// כל כמה שניות פתק אחד (בתורו) מקבל משפט חדש
 function nextQuote() {
-  const q = $("quote");
-  q.style.opacity = 0;
-  setTimeout(() => { q.textContent = QUOTES[quoteI++ % QUOTES.length]; q.style.opacity = 1; }, 400);
+  const s = noteSpans[noteI++ % noteSpans.length];
+  s.style.opacity = 0;
+  setTimeout(() => { s.textContent = QUOTES[quoteI++ % QUOTES.length]; s.style.opacity = 1; }, 400);
 }
-nextQuote();
-setInterval(nextQuote, 12000);
+setInterval(nextQuote, 8000);
 
 /* ---------- חברות ---------- */
 async function loadCompanies() {
