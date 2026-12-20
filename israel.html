@@ -79,6 +79,22 @@
   .add:hover { opacity: 1; }
   .add:disabled { opacity: .5; cursor: wait; }
 
+  /* ---------- חלק עליון דביק וכפתור "למעלה" ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg); padding: 10px 0 2px; margin-top: -10px;
+    transition: transform .25s;
+  }
+  .topbar.hide { transform: translateY(-110%); }
+  .topbar.stuck { box-shadow: 0 8px 14px -10px rgba(0,0,0,.25); }
+  .to-top {
+    position: fixed; bottom: 22px; left: 22px; z-index: 10;
+    width: 46px; height: 46px; border-radius: 50%; border: none; cursor: pointer;
+    font-size: 20px; color: #fff; background: var(--violet); box-shadow: 0 6px 16px rgba(0,0,0,.2);
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .to-top.show { opacity: 1; pointer-events: auto; }
+
   .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
   .note { color: var(--muted); font-size: 13px; margin: 14px 4px 0; }
 </style>
@@ -86,6 +102,10 @@
 <body>
 <div class="wrap">
 
+  <button class="to-top" id="toTop" type="button" title="להתחלת הדף" onclick="scrollTo({ top: 0, behavior: 'smooth' })">⬆</button>
+
+  <!-- החלק העליון: נדבק לראש המסך כשגוללים למעלה -->
+  <div class="topbar" id="topbar">
   <header>
     <svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true">
       <circle cx="32" cy="32" r="28" fill="#fff" opacity=".25"/>
@@ -114,6 +134,7 @@
     <div class="cats" id="cats"></div>
     <div class="count" id="count"></div>
   </section>
+  </div>
 
   <section>
     <div class="grid" id="grid"></div>
@@ -224,6 +245,18 @@ $("grid").addEventListener("click", async e => {
 
 ["search"].forEach(id => $(id).addEventListener("input", render));
 ["size", "onlyArea", "hideMine"].forEach(id => $(id).addEventListener("change", render));
+
+/* ---------- גלילה: למטה -> החלק העליון נעלם, למעלה -> מופיע מיד ---------- */
+let lastY = scrollY;
+addEventListener("scroll", () => {
+  const y = scrollY;
+  if (Math.abs(y - lastY) < 6) return;   // תזוזה קטנטנה לא נחשבת
+  const bar = $("topbar");
+  bar.classList.toggle("hide", y > lastY && y > bar.offsetHeight);
+  bar.classList.toggle("stuck", y > 10);
+  $("toTop").classList.toggle("show", y > 400);
+  lastY = y;
+}, { passive: true });
 
 (async () => {
   try {
