@@ -86,6 +86,7 @@
     transition: transform .25s;
   }
   .topbar.hide { transform: translateY(-110%); }
+  header { cursor: pointer; }
   .topbar.stuck { box-shadow: 0 8px 14px -10px rgba(0,0,0,.25); }
   .to-top {
     position: fixed; bottom: 22px; left: 22px; z-index: 10;
@@ -247,6 +248,11 @@ $("grid").addEventListener("click", async e => {
 ["size", "onlyArea", "hideMine"].forEach(id => $(id).addEventListener("change", render));
 
 /* ---------- גלילה: למטה -> החלק העליון נעלם, למעלה -> מופיע מיד ---------- */
+// לחיצה על הכותרת גוללת את הדף להתחלה (אבל לא על כפתור "חזרה")
+document.querySelector("header").addEventListener("click", e => {
+  if (!e.target.closest("a")) scrollTo({ top: 0, behavior: "smooth" });
+});
+
 let lastY = scrollY;
 addEventListener("scroll", () => {
   const y = scrollY;
