@@ -150,6 +150,14 @@
   .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
   .empty svg { display: block; margin: 0 auto 10px; }
 
+  /* ---------- חלון עריכת שם ---------- */
+  dialog { border: none; border-radius: var(--radius); padding: 22px; width: min(360px, 90vw); box-shadow: 0 20px 50px rgba(0,0,0,.2); }
+  dialog::backdrop { background: rgba(43,45,66,.35); }
+  dialog h3 { margin: 0 0 14px; }
+  dialog label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; font-size: 14px; color: var(--muted); }
+  .dialog-btns { display: flex; gap: 10px; justify-content: flex-end; }
+  .btn-cancel { background: #EEE9F7; color: var(--ink); }
+
   /* ---------- כפתורים ראשיים ---------- */
   .actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
   .actions button { flex: 1 1 220px; padding: 16px; font-size: 18px; border-radius: 14px; }
@@ -233,6 +241,21 @@
     <div class="companies tiles" id="companies"></div>
   </section>
 
+  <!-- חלון עריכת שם -->
+  <dialog id="editDialog">
+    <form id="editForm" method="dialog">
+      <h3>✏️ עריכת שם</h3>
+      <input type="hidden" id="editOld">
+      <label>שם<input type="text" id="editName" required></label>
+      <label>שם בעברית<input type="text" id="editHe" placeholder="לא חובה"></label>
+      <div class="msg err" id="editMsg"></div>
+      <div class="dialog-btns">
+        <button type="button" class="btn-cancel" id="editCancel">ביטול</button>
+        <button type="submit" class="btn-add">שמירה</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- כפתורים ראשיים -->
   <div class="actions">
     <button class="btn-scan" id="scanBtn">🔎 חפש משרות</button>
@@ -263,7 +286,86 @@ const QUOTES = [
   "התמדה היא כוח-על 🦸‍♀️",
   "היום הוא יום טוב להגיש מועמדות 🌞",
   "כל ראיון הוא אימון לראיון הבא 🎤",
-  "את שווה כל משרה שאת מחלמת עליה 💜",
+  "את שווה כל משרה שאת חולמת עליה 💜",
+  "כל מייל ששלחת פותח עוד דלת קטנה 🚪",
+  "את לומדת משהו מכל ראיון, גם מזה שלא הצליח 📚",
+  "הכישורים שלך לא נעלמו בגלל שעוד לא ענו לך 💎",
+  "קפה, נשימה עמוקה, ועוד מועמדות אחת ☕",
+  "המחפשת הכי עקשנית היא זו שמוצאת 🔍",
+  "ההצלחה אוהבת אנשים שלא מוותרים 🌈",
+  "צעד קטן כל יום זה מסע גדול בסוף 👣",
+  "את לא מאחרת. את בדרך 🛤️",
+  "גם יהלום צריך לחכות שימצאו אותו 💍",
+  "מישהו שם מחפש בדיוק אותך 🎁",
+  "השקט שאחרי המועמדות הוא לא תשובה. הוא רק שקט 🤫",
+  "היום מותר לך להיות גאה בעצמך 🏅",
+  "את מביאה לשולחן משהו שאין לאף אחד אחר 🍰",
+  "כל דחייה היא רק \"לא עכשיו\" ולא \"לא לעולם\" ⏳",
+  "הצעד הבא שלך יכול להיות הצעד הנכון 🦶",
+  "חיפוש עבודה הוא גם עבודה. ואת עושה אותה מצוין 💼",
+  "מותר לנוח. אסור לוותר 🛋️",
+  "קורות החיים שלך הם סיפור שעוד נכתב ✍️",
+  "את חזקה יותר ממה שאת חושבת 💪",
+  "המשרה שלך כבר קיימת. רק צריך למצוא את הכתובת 📬",
+  "תאמיני בעצמך כמו שאת מאמינה בחברה הכי טובה שלך 🤝",
+  "כל שורת קוד שכתבת היא הוכחה שאת יכולה 💻",
+  "גם הדרך הארוכה מגיעה ליעד 🏁",
+  "ניסיון לא נמחק. הוא רק מחכה למקום הבא 🌟",
+  "חיוך בראיון שווה יותר מעוד שורה בקורות החיים 😊",
+  "את לא צריכה להיות מושלמת. את צריכה להיות את 🌸",
+  "הטלפון הבא יכול להיות זה שמשנה הכל 📞",
+  "היום הוא הזדמנות חדשה לגמרי 🌅",
+  "כל ראיון מקרב אותך לחוזה 📝",
+  "ספרי לעצמך על כל מה שכבר הצלחת בו 🏆",
+  "הסבלנות שלך תשתלם. בטוח 🌻",
+  "לא לשכוח לשתות מים ולהאמין בעצמך 💧",
+  "את פותרת בעיות. גם את הבעיה הזאת תפתרי 🧩",
+  "הכי קשה זה להתחיל. וכבר התחלת 🚀",
+  "את לא לבד במסע הזה 🫶",
+  "מי שמחפשת, מוצאת 🗝️",
+  "כל יום שאת מנסה הוא יום שאת מנצחת 🥇",
+  "הדלת הנכונה תיפתח בזמן הנכון 🚪✨",
+  "חשבי על איך תרגישי ביום הראשון בעבודה החדשה 🎉",
+  "החברה שתקבל אותך תהיה בת מזל 🍀",
+  "את יודעת ללמוד דברים חדשים. זה כוח-על אמיתי 🧠",
+  "גם אם היום קשה, מחר הוא דף חדש 📄",
+  "כל מגייס שלא ענה פספס משהו טוב 🤷‍♀️",
+  "האומץ לשלוח עוד מועמדות הוא כבר הצלחה 🦁",
+  "זרעים קטנים הופכים לעצים גדולים 🌳",
+  "תני לעצמך קרדיט על כל המאמץ 👏",
+  "את בונה עתיד, לבנה אחרי לבנה 🧱",
+  "שאלה טובה בראיון שווה זהב ❓✨",
+  "היום הוא יום מצוין ללמוד משהו חדש 📖",
+  "לחץ הופך פחם ליהלום 💎",
+  "את מוכנה יותר ממה שנדמה לך 🎒",
+  "כל \"לא\" מנקה את הדרך ל\"כן\" ✅",
+  "שימי מוזיקה טובה ושלחי עוד קורות חיים 🎶",
+  "הניסיון שלך מעניין יותר ממה שאת חושבת 🗺️",
+  "את לא מחפשת סתם עבודה. את מחפשת את המקום שלך 🏡",
+  "גם הכוכבים הכי בהירים זורחים בחושך ⭐",
+  "התמדה מנצחת כישרון שלא מתאמן 🏃‍♀️",
+  "כל רשת קשרים מתחילה בשיחה אחת ☎️",
+  "תכתבי לעצמך כמה מילים טובות. מגיע לך 💌",
+  "את יכולה לעשות דברים קשים 🧗‍♀️",
+  "ההזדמנות הבאה כבר בדרך אלייך 🚂",
+  "מה שלא הורג, מחזק את קורות החיים 😄",
+  "זה בסדר להרגיש מתוסכלת. זה לא בסדר לוותר 💜",
+  "כל מיומנות שרכשת היא כלי בארגז שלך 🧰",
+  "בעוד שנה תסתכלי אחורה ותחייכי 📸",
+  "הלינקדאין שלך מחכה לעדכון מנצח 🔗",
+  "את שווה יותר מכל מודעת דרושים 🌺",
+  "הכי טוב לחפש עבודה עם לב פתוח 💗",
+  "תחגגי גם הצלחות קטנות 🎈",
+  "יש לך מה להציע לעולם 🌍",
+  "המסע הזה בונה אותך 🛠️",
+  "הקפה של המחר יהיה קפה של עובדת חדשה ☕🎉",
+  "את לא רק מועמדת. את פתרון 💡",
+  "אל תשווי את הפרק הראשון שלך לפרק העשרים של מישהו אחר 📚",
+  "כל יום שאת לא מוותרת הוא ניצחון קטן 🏳️‍🌈",
+  "גם הר עולים צעד אחרי צעד ⛰️",
+  "את מוכשרת, חרוצה ושווה הזדמנות 🌟",
+  "תזכרי למה התחלת 🎯",
+  "הטוב ביותר עוד לפנייך 🌈",
 ];
 const COLORS = ["--coral", "--amber", "--mint", "--sky", "--violet", "--pink"];
 const TINTS  = ["#FFF0F0", "#FFF6E5", "#E8FAF8", "#EBF3FF", "#F4ECFD", "#FDEEF7"];
@@ -333,7 +435,7 @@ function renderCompanies() {
       ${c.he_name ? `<div class="he">${esc(c.he_name)}</div>` : ""}
       <div class="host" dir="ltr">${esc(host)}</div></div>
       <div class="tools">
-        <button class="edit" type="button" title="שם בעברית" data-name="${esc(c.name)}">✏️</button>
+        <button class="edit" type="button" title="עריכת שם" data-name="${esc(c.name)}">✏️</button>
         <button class="del" type="button" title="מחיקה" data-name="${esc(c.name)}">×</button>
       </div>
     </a>`;
@@ -383,14 +485,11 @@ $("companies").addEventListener("click", async e => {
   if (edit) {
     e.preventDefault();   // כדי שלחיצה על ✏️ לא תפתח את אתר החברה
     const c = companies.find(c => c.name === edit.dataset.name);
-    const he_name = prompt(`שם בעברית ל-${c.name}:`, c.he_name || "");
-    if (he_name === null) return;   // לחצו "ביטול"
-    try {
-      await api("/api/companies/he-name", { method: "POST", body: JSON.stringify({ name: c.name, he_name }) });
-      await loadCompanies();
-    } catch (err) {
-      alert(`השם לא נשמר 😕\n${err.message}\n\nאולי צריך להפעיל מחדש את התוכנית (start.bat).`);
-    }
+    $("editOld").value = c.name;
+    $("editName").value = c.name;
+    $("editHe").value = c.he_name || "";
+    $("editMsg").textContent = "";
+    $("editDialog").showModal();
     return;
   }
   const btn = e.target.closest(".del");
@@ -402,6 +501,20 @@ $("companies").addEventListener("click", async e => {
     await loadCompanies();
   } catch (err) {
     alert(`החברה לא נמחקה 😕\n${err.message}`);
+  }
+});
+
+$("editCancel").addEventListener("click", () => $("editDialog").close());
+
+$("editForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const body = { name: $("editOld").value, new_name: $("editName").value.trim(), he_name: $("editHe").value.trim() };
+  try {
+    await api("/api/companies/update", { method: "POST", body: JSON.stringify(body) });
+    $("editDialog").close();
+    await loadCompanies();
+  } catch (err) {
+    $("editMsg").textContent = `לא נשמר 😕 ${err.message}`;
   }
 });
 

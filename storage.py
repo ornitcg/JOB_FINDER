@@ -45,16 +45,27 @@ def add_company(name, url, he_name=""):
         return True
 
 
-def set_he_name(name, he_name):
-    """שומר שם בעברית לחברה שכבר ברשימה. מחזיר False אם החברה לא נמצאה."""
+def update_company(name, new_name, he_name):
+    """משנה שם ושם בעברית לחברה שכבר ברשימה. הקישור לא משתנה.
+    מחזיר הודעת שגיאה, או None אם הכל הצליח."""
     with _lock:
         companies = _read(COMPANIES_FILE)
-        for c in companies:
-            if c["name"] == name:
-                c["he_name"] = he_name
-                _write(COMPANIES_FILE, companies)
-                return True
-        return False
+        company = next((c for c in companies if c["name"] == name), None)
+        if not company:
+            return f"{name} לא ברשימה"
+        if new_name.lower() != name.lower() and any(c["name"].lower() == new_name.lower() for c in companies):
+            return f"{new_name} כבר ברשימה"
+        company["name"] = new_name
+        company["he_name"] = he_name
+        companies.sort(key=lambda c: c["name"].lower())
+        _write(COMPANIES_FILE, companies)
+        if new_name != name:   # המשרות שכבר נשמרו עוברות לשם החדש
+            jobs = _read(JOBS_FILE)
+            for j in jobs:
+                if j["company"] == name:
+                    j["company"] = new_name
+            _write(JOBS_FILE, jobs)
+        return None
 
 
 def delete_company(name):

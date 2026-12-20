@@ -6,6 +6,7 @@
 import datetime
 import json
 import os
+import socket
 import sys
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
@@ -89,12 +90,16 @@ class Handler(BaseHTTPRequestHandler):
             if not storage.add_company(name, url, he_name):
                 return self._send(409, {"error": f"{name} כבר ברשימה"})
             self._send(200, {"name": name, "url": url, "he_name": he_name})
-        elif path == "/api/companies/he-name":
+        elif path == "/api/companies/update":
             body = self._body()
             name = body.get("name") or ""
+            new_name = (body.get("new_name") or "").strip()
             he_name = (body.get("he_name") or "").strip()
-            if not storage.set_he_name(name, he_name):
-                return self._send(404, {"error": f"{name} לא ברשימה"})
+            if not new_name:
+                return self._send(400, {"error": "השם לא יכול להיות ריק"})
+            error = storage.update_company(name, new_name, he_name)
+            if error:
+                return self._send(400, {"error": error})
             self._send(200, {"ok": True})
         elif path == "/api/scan":
             self._send(200, scan_all())
@@ -118,6 +123,18 @@ if __name__ == "__main__":
         for row in scan_all():
             print(f"{row['company']}: {row['found']} משרות, {row['new']} חדשות ({row['message']})")
         sys.exit()
+    # אם התוכנית כבר פועלת, לא פותחים עותק נוסף. רק פותחים את הדפדפן.
+    try:
+        socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
+        print("התוכנית כבר פועלת! פותחת את הדפדפן.")
+        print("אם הקוד התעדכן: סגרי את החלון השחור הישן, ואז הפעילי שוב.")
+        webbrowser.open(f"http://localhost:{PORT}")
+        sys.exit()
+    except OSError:
+        pass   # אין תוכנית פועלת, אפשר להתחיל
+
+    # בווינדוס, בלי השורה הזאת כמה עותקים יכולים לרוץ על אותה כתובת
+    ThreadingHTTPServer.allow_reuse_address = False
     server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     print(f"התוכנית רצה! פתחי בדפדפן: http://localhost:{PORT}")
     print("כדי לעצור: Ctrl+C")
