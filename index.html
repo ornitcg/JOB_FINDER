@@ -123,6 +123,12 @@
     width: 44px; height: 44px; border-radius: 12px; background: var(--accent);
     color: #fff; font-weight: 700; font-size: 20px;
     display: grid; place-items: center; margin-bottom: 10px;
+    position: relative; overflow: hidden;
+  }
+  /* הלוגו יושב מעל האות. אם הוא לא נטען, רואים את האות. */
+  .avatar img {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; padding: 6px; background: #fff;
   }
   .company .name { font-weight: 700; }
   .company .host { color: var(--muted); font-size: 13px; word-break: break-all; }
@@ -316,7 +322,7 @@ function renderCompanies() {
     const i = colorIndex(c.name);
     const host = c.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
     return `<a class="company" href="${esc(c.url)}" target="_blank" rel="noopener" style="--accent:var(${COLORS[i]});--tint:${TINTS[i]}">
-      <div class="avatar">${esc(c.name.charAt(0).toUpperCase())}</div>
+      <div class="avatar">${esc(c.name.charAt(0).toUpperCase())}${logo(c.url)}</div>
       <div><div class="name">${esc(c.name)}</div>
       ${c.he_name ? `<div class="he">${esc(c.he_name)}</div>` : ""}
       <div class="host" dir="ltr">${esc(host)}</div></div>
@@ -326,6 +332,13 @@ function renderCompanies() {
       </div>
     </a>`;
   }).join("");
+}
+
+// הלוגו של החברה, מהשירות של גוגל שנותן את האייקון של כל אתר
+function logo(url) {
+  let host;
+  try { host = new URL(url).hostname; } catch { return ""; }
+  return `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" alt="" loading="lazy" onerror="this.remove()">`;
 }
 
 function emptyState(text) {
@@ -366,16 +379,24 @@ $("companies").addEventListener("click", async e => {
     const c = companies.find(c => c.name === edit.dataset.name);
     const he_name = prompt(`שם בעברית ל-${c.name}:`, c.he_name || "");
     if (he_name === null) return;   // לחצו "ביטול"
-    await api("/api/companies/he-name", { method: "POST", body: JSON.stringify({ name: c.name, he_name }) });
-    await loadCompanies();
+    try {
+      await api("/api/companies/he-name", { method: "POST", body: JSON.stringify({ name: c.name, he_name }) });
+      await loadCompanies();
+    } catch (err) {
+      alert(`השם לא נשמר 😕\n${err.message}\n\nאולי צריך להפעיל מחדש את התוכנית (start.bat).`);
+    }
     return;
   }
   const btn = e.target.closest(".del");
   if (!btn) return;
   e.preventDefault();   // כדי שלחיצה על × לא תפתח את אתר החברה
   if (!confirm(`למחוק את ${btn.dataset.name} מהרשימה?`)) return;
-  await api("/api/companies?name=" + encodeURIComponent(btn.dataset.name), { method: "DELETE" });
-  await loadCompanies();
+  try {
+    await api("/api/companies?name=" + encodeURIComponent(btn.dataset.name), { method: "DELETE" });
+    await loadCompanies();
+  } catch (err) {
+    alert(`החברה לא נמחקה 😕\n${err.message}`);
+  }
 });
 
 $("searchInput").addEventListener("input", renderCompanies);
