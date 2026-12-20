@@ -109,6 +109,11 @@
   .toggle button { background: #fff; color: var(--muted); border-radius: 0; padding: 8px 14px; }
   .toggle button.on { background: var(--violet); color: #fff; }
   .count { color: var(--muted); font-size: 14px; }
+  .btn-israel {
+    margin-inline-start: auto; font-size: 15px; font-weight: 500; text-decoration: none; color: #fff;
+    background: linear-gradient(120deg, var(--sky), var(--violet)); padding: 7px 14px; border-radius: 10px;
+  }
+  .btn-israel:hover { filter: brightness(1.06); }
 
   .companies.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .companies.list { display: flex; flex-direction: column; gap: 8px; }
@@ -216,7 +221,8 @@
 
   <!-- החברות שלי -->
   <section>
-    <h2><span class="dot" style="background:var(--violet)"></span>החברות שלי <span class="count" id="count"></span></h2>
+    <h2><span class="dot" style="background:var(--violet)"></span>החברות שלי <span class="count" id="count"></span>
+      <a class="btn-israel" href="/israel">🇮🇱 חברות בישראל</a></h2>
     <div class="toolbar">
       <input type="text" id="searchInput" placeholder="🔍 חפשי חברה ברשימה...">
       <div class="toggle" role="group" aria-label="סוג תצוגה">

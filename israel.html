@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חברות בישראל - צייד המשרות</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='12' y='22' width='30' height='22' rx='4' fill='white'/%3E%3Cpath d='M21 22v-4a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4' stroke='white' stroke-width='3' fill='none'/%3E%3Ccircle cx='42' cy='40' r='9' fill='%237c3aed' stroke='white' stroke-width='4'/%3E%3Cpath d='M48 46l7 7' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFFBF5; --card: #FFFFFF; --ink: #2B2D42; --muted: #6C6F86; --line: #EFE8DD;
+    --coral: #FF6B6B; --amber: #FFB547; --mint: #2EC4B6; --sky: #4D96FF; --violet: #9B5DE5; --pink: #F15BB5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Rubik", "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 20px 24px; border-radius: 22px; color: #fff;
+    background: linear-gradient(120deg, var(--sky), var(--violet) 55%, var(--pink));
+  }
+  header h1 { margin: 0; font-size: 28px; }
+  header p { margin: 2px 0 0; opacity: .92; }
+  .back {
+    margin-inline-start: auto; color: #fff; text-decoration: none; font-weight: 500;
+    background: rgba(255,255,255,.2); padding: 8px 16px; border-radius: 10px;
+  }
+  .back:hover { background: rgba(255,255,255,.3); }
+
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-top: 22px; }
+
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .filters input[type=text], .filters select {
+    font: inherit; padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+  }
+  .filters input[type=text] { flex: 1 1 220px; }
+  .filters input:focus, .filters select:focus { outline: none; border-color: var(--sky); }
+  .filters label { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .count { color: var(--muted); font-size: 14px; margin-top: 10px; }
+
+  .cats { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .cat {
+    font: inherit; font-size: 14px; cursor: pointer; border-radius: 999px; padding: 5px 14px;
+    border: 1.5px solid var(--c); background: #fff; color: var(--ink);
+  }
+  .cat.on { background: var(--c); color: #fff; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .co {
+    position: relative; display: block; border-radius: 14px; padding: 12px;
+    background: #fff; border: 1.5px solid var(--line); color: inherit; text-decoration: none;
+  }
+  .co:hover { border-color: var(--c); }
+  .co.mine { background: #F0FBF4; border-color: #9FDDB6; }
+  .avatar {
+    position: relative; overflow: hidden; width: 36px; height: 36px; border-radius: 10px;
+    background: var(--c); color: #fff; font-weight: 700; font-size: 17px; display: grid; place-items: center; margin-bottom: 8px;
+  }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 5px; background: #fff; }
+  .name { font-weight: 700; }
+  .he { font-size: 14px; opacity: .75; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; color: #fff; background: var(--c); }
+  .tag.area { background: var(--amber); color: var(--ink); }
+  .tag.size { background: #EEE9F7; color: var(--ink); }
+
+  .status { position: absolute; top: 8px; left: 8px; }
+  .badge { font-size: 12px; font-weight: 700; color: #12867B; background: #DDF6EA; padding: 2px 8px; border-radius: 999px; }
+  .add {
+    font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; border: none; color: #fff;
+    background: var(--coral); border-radius: 8px; padding: 3px 9px; opacity: .85;
+  }
+  .add:hover { opacity: 1; }
+  .add:disabled { opacity: .5; cursor: wait; }
+
+  .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
+  .note { color: var(--muted); font-size: 13px; margin: 14px 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <svg width="54" height="54" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r="28" fill="#fff" opacity=".25"/>
+      <path d="M32 12 L49 42 H15 Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M32 52 L15 22 H49 Z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+    </svg>
+    <div>
+      <h1>חברות בישראל</h1>
+      <p>מעסיקים בולטים בארץ. הוסיפי לרשימה שלך בלחיצה.</p>
+    </div>
+    <a class="back" href="/">→ חזרה לרשימה שלי</a>
+  </header>
+
+  <section>
+    <div class="filters">
+      <input type="text" id="search" placeholder="🔍 חפשי חברה בעברית או באנגלית...">
+      <select id="size">
+        <option value="">כל הגדלים</option>
+        <option>סטארטאפ</option>
+        <option>בינונית</option>
+        <option>גדולה</option>
+      </select>
+      <label><input type="checkbox" id="onlyArea"> רק באזור שלי</label>
+      <label><input type="checkbox" id="hideMine"> להסתיר מה שכבר ברשימה</label>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="count" id="count"></div>
+  </section>
+
+  <section>
+    <div class="grid" id="grid"></div>
+    <p class="note">הרשימה לא מלאה. המיקום הוא המשרד הראשי בישראל, ולחלק מהחברות יש עוד משרדים.</p>
+  </section>
+
+</div>
+
+<script>
+const CAT_COLORS = {
+  "הייטק ותוכנה": "#4D96FF", "סייבר": "#9B5DE5", "שבבים וחומרה": "#5C6BC0", "ביוטק ותרופות": "#2EC4B6",
+  "רפואה ומכשור רפואי": "#F15BB5", "ביטחוני": "#6B8E23", "פינטק, בנקים וביטוח": "#E09F3E", "תקשורת": "#00A6D6",
+  "רכב ותחבורה": "#FF6B6B", "אנרגיה וקלינטק": "#43AA8B", "חקלאות ומזון": "#90BE6D", "גיימינג": "#C9184A",
+  "ייעוץ ואינטגרציה": "#7D8597",
+};
+
+let all = [];
+let mine = [];
+let cat = "";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const host = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
+
+async function api(path, options = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "משהו השתבש");
+  return data;
+}
+
+// האם החברה כבר ברשימה שלי? בודקים לפי האתר או לפי השם
+function isMine(c) {
+  const h = host(c.url);
+  return mine.some(m => host(m.url) === h || m.name.toLowerCase() === c.name.toLowerCase());
+}
+
+function renderCats() {
+  const names = Object.keys(CAT_COLORS);
+  $("cats").innerHTML = [`<button class="cat ${cat ? "" : "on"}" style="--c:var(--ink)" data-cat="">הכל</button>`]
+    .concat(names.map(n => `<button class="cat ${cat === n ? "on" : ""}" style="--c:${CAT_COLORS[n]}" data-cat="${esc(n)}">${esc(n)}</button>`))
+    .join("");
+}
+
+function render() {
+  const term = $("search").value.trim().toLowerCase();
+  const size = $("size").value;
+  const onlyArea = $("onlyArea").checked;
+  const hideMine = $("hideMine").checked;
+
+  const shown = all.filter(c =>
+    (!term || c.name.toLowerCase().includes(term) || (c.he || "").includes(term)) &&
+    (!cat || c.cat === cat) &&
+    (!size || c.size === size) &&
+    (!onlyArea || c.in_area) &&
+    (!hideMine || !isMine(c))
+  );
+
+  $("count").textContent = `מוצגות ${shown.length} מתוך ${all.length} חברות · ${all.filter(isMine).length} כבר ברשימה שלך`;
+
+  if (!shown.length) {
+    $("grid").innerHTML = `<div class="empty">אין חברות שמתאימות לסינון 🌱</div>`;
+    return;
+  }
+  $("grid").innerHTML = shown.map((c, i) => {
+    const color = CAT_COLORS[c.cat] || "#7D8597";
+    const has = isMine(c);
+    return `<a class="co ${has ? "mine" : ""}" href="${esc(c.url)}" target="_blank" rel="noopener" style="--c:${color}">
+      <div class="status">${has
+        ? `<span class="badge">✓ ברשימה</span>`
+        : `<button class="add" type="button" data-i="${all.indexOf(c)}">➕ הוסיפי</button>`}</div>
+      <div class="avatar">${esc(c.name.charAt(0).toUpperCase())}<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host(c.url))}&sz=64" alt="" loading="lazy" onerror="this.remove()"></div>
+      <div class="name">${esc(c.name)}</div>
+      <div class="he">${esc(c.he)}</div>
+      <div class="meta">📍 ${esc(c.city || "לא ידוע")}</div>
+      <div class="tags">
+        <span class="tag">${esc(c.cat)}</span>
+        <span class="tag size">${esc(c.size)}</span>
+        ${c.in_area ? `<span class="tag area">באזור שלי</span>` : ""}
+      </div>
+    </a>`;
+  }).join("");
+}
+
+$("cats").addEventListener("click", e => {
+  const b = e.target.closest(".cat");
+  if (!b) return;
+  cat = b.dataset.cat;
+  renderCats();
+  render();
+});
+
+$("grid").addEventListener("click", async e => {
+  const b = e.target.closest(".add");
+  if (!b) return;
+  e.preventDefault();   // כדי שהלחיצה לא תפתח את אתר החברה
+  const c = all[b.dataset.i];
+  b.disabled = true;
+  try {
+    await api("/api/companies", { method: "POST", body: JSON.stringify({ name: c.name, url: c.url, he_name: c.he }) });
+    mine = await api("/api/companies");
+    render();
+  } catch (err) {
+    b.disabled = false;
+    alert(`${c.name} לא נוספה 😕\n${err.message}`);
+  }
+});
+
+["search"].forEach(id => $(id).addEventListener("input", render));
+["size", "onlyArea", "hideMine"].forEach(id => $(id).addEventListener("change", render));
+
+(async () => {
+  try {
+    [all, mine] = await Promise.all([api("/api/israel-companies"), api("/api/companies")]);
+    all.sort((a, b) => a.name.localeCompare(b.name));
+    renderCats();
+    render();
+  } catch (err) {
+    $("grid").innerHTML = `<div class="empty">לא הצלחתי לטעון את הרשימה 😕<br>${esc(err.message)}<br>אולי צריך להפעיל מחדש את התוכנית (start.bat).</div>`;
+  }
+})();
+</script>
+</body>
+</html>

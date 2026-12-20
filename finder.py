@@ -22,6 +22,65 @@ CAREER_WORDS = ["קריירה", "דרושים", "משרות", "הצטרפו", "�
                 "work with us", "open positions", "we're hiring", "hiring"]
 
 
+# ---------- אזורי החיפוש ----------
+# שומרים רק משרות באזורים האלה. אפשר להוסיף כאן ערים או כתיבים נוספים.
+MY_AREAS = [
+    # תל אביב והסביבה
+    "תל אביב", "tel aviv", "tlv", "רמת גן", "ramat gan", "גבעתיים", "givatayim",
+    "בני ברק", "bnei brak", "bene beraq", "הרצליה", "herzliya", "herzliyya", "herzelia",
+    "ראשון לציון", "rishon lezion", "rishon le zion",
+    "חולון", "holon", "בת ים", "bat yam", "אור יהודה", "or yehuda",
+    # ירושלים
+    "ירושלים", "jerusalem", "מבשרת ציון", "mevaseret zion", "בית שמש", "beit shemesh", "bet shemesh",
+    # מודיעין
+    "מודיעין", "modiin", "שוהם", "shoham", "לוד", "lod", "רמלה", "ramla", "ramle",
+    "איירפורט סיטי", "airport city",
+]
+
+# ערים בישראל שלא רוצים. משרה ב-"Haifa, Israel" תסונן, למרות שכתוב בה Israel.
+NOT_MY_AREAS = [
+    # על קו הרכבת של כפר סבא ופתח תקווה
+    "פתח תקווה", "פתח תקוה", "petah tikva", "petach tikva", "petah tiqva",
+    "כפר סבא", "kfar saba", "kefar sava", "רעננה", "raanana",
+    "הוד השרון", "hod hasharon", "ראש העין", "rosh haayin", "rosh ha ayin",
+    "חיפה", "haifa", "יוקנעם", "yokneam", "yoqneam", "באר שבע", "beer sheva", "beersheba", "be er sheva",
+    "נתניה", "netanya", "קיסריה", "caesarea", "רחובות", "rehovot", "נס ציונה", "ness ziona", "nes ziona",
+    "מגדל העמק", "migdal haemek", "כרמיאל", "karmiel", "carmiel", "אשדוד", "ashdod", "אשקלון", "ashkelon",
+    "קריית גת", "kiryat gat", "נצרת", "nazareth", "עכו", "acre", "טבריה", "tiberias", "אילת", "eilat",
+    "יבנה", "yavne", "חדרה", "hadera", "עפולה", "afula", "דימונה", "dimona",
+]
+
+# משרות שכתוב בהן רק "ישראל" (כולל עבודה מהבית בישראל)
+ISRAEL_WORDS = ["ישראל", "israel"]
+
+
+def _normalize(text):
+    """אותיות קטנות, בלי גרשיים, ומקפים הופכים לרווח. כך 'Modi'in' = 'modiin'."""
+    text = re.sub(r"['’`\"״׳]", "", (text or "").lower())
+    return " ".join(re.sub(r"[-–_/,]", " ", text).split())
+
+
+def _words_re(words):
+    return re.compile(r"\b(" + "|".join(re.escape(_normalize(w)) for w in words) + r")\b")
+
+
+_AREAS_RE = _words_re(MY_AREAS)
+_NOT_AREAS_RE = _words_re(NOT_MY_AREAS)
+_ISRAEL_RE = _words_re(ISRAEL_WORDS)
+
+
+def in_my_area(location):
+    """האם המשרה באזור שלי? משרה בלי מיקום נשארת, כדי לא לפספס."""
+    if not (location or "").strip():
+        return True
+    loc = _normalize(location)
+    if _AREAS_RE.search(loc):          # עיר שאני רוצה
+        return True
+    if _NOT_AREAS_RE.search(loc):      # עיר שאני לא רוצה
+        return False
+    return bool(_ISRAEL_RE.search(loc))  # רק "ישראל", בלי עיר
+
+
 # ---------- כלים בסיסיים ----------
 
 def fetch(url):

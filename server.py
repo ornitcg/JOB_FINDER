@@ -26,6 +26,7 @@ def scan_all():
 
     def scan_one(company):
         jobs, message = finder.find_jobs(company)
+        jobs = [j for j in jobs if finder.in_my_area(j.get("location"))]
         new_count = storage.save_company_jobs(company["name"], jobs, today)
         return {"company": company["name"], "found": len(jobs),
                 "new": new_count, "message": message}
@@ -52,6 +53,15 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/", "/index.html"):
             with open(os.path.join(HERE, "index.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
+        elif path in ("/israel", "/israel.html"):
+            with open(os.path.join(HERE, "israel.html"), "rb") as f:
+                self._send(200, f.read(), "text/html; charset=utf-8")
+        elif path == "/api/israel-companies":
+            with open(os.path.join(HERE, "israel_companies.json"), encoding="utf-8") as f:
+                data = json.load(f)
+            for c in data:   # האם המשרד הראשי באזור שלי? לפי אותו כלל של סינון המשרות
+                c["in_area"] = bool(c.get("city")) and finder.in_my_area(c["city"])
+            self._send(200, data)
         elif path == "/api/companies":
             self._send(200, storage.get_companies())
         elif path == "/api/jobs":
