@@ -154,17 +154,21 @@
   .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
   .empty svg { display: block; margin: 0 auto 10px; }
 
-  /* ---------- פס עליון וכפתור "למעלה" ---------- */
-  .quickbar {
-    position: fixed; top: 0; inset-inline: 0; z-index: 10;
-    display: flex; align-items: center; gap: 10px; padding: 10px 20px;
-    background: rgba(255,251,245,.95); backdrop-filter: blur(6px);
-    box-shadow: 0 4px 14px rgba(0,0,0,.08);
-    transform: translateY(-110%); transition: transform .25s;
+  /* ---------- כותרת וסינון דביקים, וכפתור "למעלה" ---------- */
+  /* גוללים למטה: נעלמים. גוללים למעלה: מופיעים מיד. */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--bg); padding: 10px 0; margin-top: -10px;
+    transition: transform .25s;
   }
-  .quickbar.show { transform: none; }
-  .quickbar strong { margin-inline-end: auto; color: var(--violet); }
-  .quickbar button { padding: 8px 14px; font-size: 15px; }
+  .filters {
+    position: sticky; top: var(--bar-h, 0px); z-index: 9;
+    background: var(--card); padding: 10px 0;
+    transition: transform .25s;
+  }
+  body.bar-hidden .topbar { transform: translateY(-110%); }
+  body.bar-hidden .filters { transform: translateY(calc(-100% - var(--bar-h, 0px) - 20px)); }
+  body.stuck .topbar { box-shadow: 0 8px 14px -10px rgba(0,0,0,.25); }
   .to-top {
     position: fixed; bottom: 22px; left: 22px; z-index: 10;
     width: 46px; height: 46px; border-radius: 50%; padding: 0; font-size: 20px;
@@ -218,14 +222,10 @@
 <body>
 <div class="wrap">
 
-  <!-- פס עליון שמופיע כשגוללים למעלה -->
-  <div class="quickbar" id="quickbar">
-    <strong>🔍 צייד המשרות</strong>
-    <button class="btn-scan" type="button" onclick="$('scanBtn').click()">🔎 חפש משרות</button>
-    <button class="btn-show" type="button" onclick="$('showBtn').click()">📋 הצג משרות</button>
-  </div>
   <button class="to-top" id="toTop" type="button" title="להתחלת הדף" onclick="scrollTo({ top: 0, behavior: 'smooth' })">⬆</button>
 
+  <!-- הכותרת: נדבקת לראש המסך כשגוללים למעלה -->
+  <div class="topbar" id="topbar">
   <header>
     <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
       <circle cx="27" cy="27" r="17" fill="#fff" opacity=".25"/>
@@ -238,6 +238,7 @@
       <p>החברות שאת אוהבת, המשרות שמחכות לך</p>
     </div>
   </header>
+  </div>
 
   <div class="notes" id="notes">
     <div class="note"><span></span></div>
@@ -629,12 +630,18 @@ function renderJobs() {
 ["fText", "fLoc"].forEach(id => $(id).addEventListener("input", renderJobs));
 ["fCompany", "fNew"].forEach(id => $(id).addEventListener("change", renderJobs));
 
-/* ---------- גלילה: גוללים למעלה -> הפס העליון מופיע ---------- */
+/* ---------- גלילה: למטה -> הכותרת והסינון נעלמים, למעלה -> מופיעים מיד ---------- */
+// הסינון נדבק מתחת לכותרת, אז צריך לדעת כמה הכותרת גבוהה
+const setBarHeight = () => document.body.style.setProperty("--bar-h", $("topbar").offsetHeight + "px");
+setBarHeight();
+addEventListener("resize", setBarHeight);
+
 let lastY = scrollY;
 addEventListener("scroll", () => {
   const y = scrollY;
   if (Math.abs(y - lastY) < 6) return;   // תזוזה קטנטנה לא נחשבת
-  $("quickbar").classList.toggle("show", y < lastY && y > 250);
+  document.body.classList.toggle("bar-hidden", y > lastY && y > $("topbar").offsetHeight);
+  document.body.classList.toggle("stuck", y > 10);
   $("toTop").classList.toggle("show", y > 400);
   lastY = y;
 }, { passive: true });
