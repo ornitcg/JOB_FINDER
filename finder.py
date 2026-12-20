@@ -201,6 +201,8 @@ ATS_PATTERNS = [
     ("lever", re.compile(r"jobs\.lever\.co/([A-Za-z0-9_.-]+)")),
     ("ashby", re.compile(r"jobs\.ashbyhq\.com/([A-Za-z0-9_.%-]+)")),
     ("comeet", re.compile(r"comeet\.com/jobs/([A-Za-z0-9_.-]+/[A-Za-z0-9.]+)")),
+    # Workday: למשל nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite
+    ("workday", re.compile(r"([a-z0-9-]+\.wd\d+\.myworkdayjobs\.com/(?:[a-z]{2}-[A-Z]{2}/)?(?!wday\b)[A-Za-z0-9_-]{3,})")),
 ]
 BAD_SLUGS = {"embed", "v1", "js", "jobs", "boards"}
 
@@ -241,7 +243,42 @@ def jobs_from_ats(kind, slug):
                          "location": loc.get("name") or loc.get("city") or "",
                          "url": p.get("url_comeet_hosted_page") or p.get("url_active_page") or ""})
         return [j for j in jobs if j["url"]]
+    if kind == "workday":
+        return workday_jobs(slug)
     return []
+
+
+def workday_jobs(slug, max_jobs=400):
+    """קורא משרות בישראל מאתר Workday של חברה. slug נראה כך: 'nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite'."""
+    host, site = slug.split("/")[0], slug.split("/")[-1]
+    tenant = host.split(".")[0]
+    api = f"https://{host}/wday/cxs/{tenant}/{site}/jobs"
+    jobs, offset = [], 0
+    while offset < max_jobs:
+        body = json.dumps({"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": "Israel"}).encode()
+        # בלי Origin ו-Referer, Workday עונה "Too Many Requests"
+        req = urllib.request.Request(api, data=body, headers={
+            **HEADERS, "Content-Type": "application/json", "Accept": "application/json",
+            "Origin": f"https://{host}", "Referer": f"https://{host}/{site}"})
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        postings = data.get("jobPostings") or []
+        for p in postings:
+            loc = p.get("locationsText") or ""
+            path = p.get("externalPath", "")
+            if re.fullmatch(r"\d+ Locations?", loc):
+                loc = "Israel"   # "3 Locations": המשרה נמצאה בחיפוש "Israel", אז לפחות אחד מהם בישראל
+            elif loc.strip().lower() == "israel":
+                # לפעמים העיר מופיעה רק בקישור: /job/Israel-Yokneam/...
+                m = re.match(r"/job/([^/]+)/", path)
+                if m:
+                    loc = m.group(1).replace("-", " ")
+            jobs.append({"title": p.get("title", ""), "location": loc,
+                         "url": f"https://{host}/{site}{path}"})
+        offset += 20
+        if len(postings) < 20 or offset >= (data.get("total") or 0):
+            break
+    return jobs
 
 
 # ---------- חיפוש כללי בעמוד קריירה ----------
