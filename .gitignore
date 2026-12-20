@@ -1,0 +1,23 @@
+# קבצים שפייתון יוצר לבד
+__pycache__/
+*.py[cod]
+
+# הנתונים האישיים: רשימת החברות והמשרות שנמצאו
+companies.json
+jobs.json
+*.tmp
+
+# הגדרות מקומיות של Claude Code
+.claude/
+
+# סביבה וירטואלית ומידע סודי
+venv/
+.venv/
+.env
+
+# קבצים של מערכת ההפעלה והעורך
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/

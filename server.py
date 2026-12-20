@@ -1,0 +1,107 @@
+"""
+השרת הקטן שמחבר בין הדף שרואים בדפדפן לבין שאר התוכנית.
+הפעלה:   python server.py          ואז לפתוח http://localhost:8765
+חיפוש בלבד (למשל להרצה יומית):   python server.py --scan
+"""
+import datetime
+import json
+import os
+import sys
+import webbrowser
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+import finder
+import storage
+
+PORT = 8765
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def scan_all():
+    """עובר על כל החברות, מחפש משרות ושומר. מחזיר סיכום לכל חברה."""
+    today = datetime.date.today().isoformat()
+    companies = storage.get_companies()
+
+    def scan_one(company):
+        jobs, message = finder.find_jobs(company)
+        new_count = storage.save_company_jobs(company["name"], jobs, today)
+        return {"company": company["name"], "found": len(jobs),
+                "new": new_count, "message": message}
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return list(pool.map(scan_one, companies))
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, status, body, content_type="application/json; charset=utf-8"):
+        data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _body(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        return json.loads(self.rfile.read(length) or b"{}")
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path in ("/", "/index.html"):
+            with open(os.path.join(HERE, "index.html"), "rb") as f:
+                self._send(200, f.read(), "text/html; charset=utf-8")
+        elif path == "/api/companies":
+            self._send(200, storage.get_companies())
+        elif path == "/api/jobs":
+            self._send(200, storage.get_jobs())
+        else:
+            self._send(404, {"error": "לא נמצא"})
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        if path == "/api/companies":
+            body = self._body()
+            name = (body.get("name") or "").strip()
+            url = (body.get("url") or "").strip()
+            if not name and not url:
+                return self._send(400, {"error": "צריך שם או קישור"})
+            if url and not url.startswith("http"):
+                url = "https://" + url
+            if not url:
+                url = finder.url_from_name(name)
+                if not url:
+                    return self._send(400, {"error": f"לא מצאתי אתר בשם {name}. נסי להזין קישור."})
+            if not name:
+                name = finder.name_from_url(url)
+            if not storage.add_company(name, url):
+                return self._send(409, {"error": f"{name} כבר ברשימה"})
+            self._send(200, {"name": name, "url": url})
+        elif path == "/api/scan":
+            self._send(200, scan_all())
+        else:
+            self._send(404, {"error": "לא נמצא"})
+
+    def do_DELETE(self):
+        query = parse_qs(urlparse(self.path).query)
+        if urlparse(self.path).path == "/api/companies" and "name" in query:
+            storage.delete_company(query["name"][0])
+            self._send(200, {"ok": True})
+        else:
+            self._send(404, {"error": "לא נמצא"})
+
+    def log_message(self, *args):
+        pass  # שקט בחלון הפקודות
+
+
+if __name__ == "__main__":
+    if "--scan" in sys.argv:
+        for row in scan_all():
+            print(f"{row['company']}: {row['found']} משרות, {row['new']} חדשות ({row['message']})")
+        sys.exit()
+    server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    print(f"התוכנית רצה! פתחי בדפדפן: http://localhost:{PORT}")
+    print("כדי לעצור: Ctrl+C")
+    webbrowser.open(f"http://localhost:{PORT}")
+    server.serve_forever()

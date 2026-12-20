@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>צייד המשרות</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='12' y='22' width='30' height='22' rx='4' fill='white'/%3E%3Cpath d='M21 22v-4a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4' stroke='white' stroke-width='3' fill='none'/%3E%3Ccircle cx='42' cy='40' r='9' fill='%237c3aed' stroke='white' stroke-width='4'/%3E%3Cpath d='M48 46l7 7' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFFBF5;
+    --card: #FFFFFF;
+    --ink: #2B2D42;
+    --muted: #6C6F86;
+    --line: #EFE8DD;
+    --coral: #FF6B6B;
+    --amber: #FFB547;
+    --mint: #2EC4B6;
+    --sky: #4D96FF;
+    --violet: #9B5DE5;
+    --pink: #F15BB5;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Rubik", "Segoe UI", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  /* ---------- כותרת ---------- */
+  header {
+    display: flex; align-items: center; gap: 18px;
+    padding: 22px 26px; border-radius: 22px;
+    background: linear-gradient(120deg, var(--violet), var(--sky) 55%, var(--mint));
+    color: #fff;
+  }
+  header svg { flex: none; }
+  header h1 { margin: 0; font-size: 30px; }
+  header p { margin: 2px 0 0; opacity: .92; }
+
+  .quote {
+    margin: 16px 0 26px; padding: 12px 18px;
+    border-radius: 12px; background: #FFF1D6;
+    border-inline-start: 6px solid var(--amber);
+    font-weight: 500; transition: opacity .4s;
+  }
+
+  section {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 22px; margin-bottom: 22px;
+  }
+  h2 { margin: 0 0 14px; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+  input[type=text], select {
+    font: inherit; padding: 10px 14px; border-radius: 10px;
+    border: 1.5px solid var(--line); background: #fff; color: var(--ink); min-width: 0;
+  }
+  input[type=text]:focus, select:focus { outline: none; border-color: var(--sky); }
+
+  button {
+    font: inherit; font-weight: 500; cursor: pointer; border: none;
+    border-radius: 10px; padding: 10px 18px; color: #fff;
+    transition: transform .1s, filter .15s;
+  }
+  button:hover { filter: brightness(1.06); }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .6; cursor: wait; }
+
+  /* ---------- הוספת חברה ---------- */
+  .add-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .add-row input { flex: 1 1 200px; }
+  .btn-add { background: var(--coral); }
+  .hint { color: var(--muted); font-size: 14px; margin: 8px 0 0; }
+  .msg { margin-top: 10px; font-weight: 500; min-height: 1.5em; }
+  .msg.ok { color: #12867B; }
+  .msg.err { color: #D64545; }
+
+  /* ---------- רשימת חברות ---------- */
+  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .toolbar input { flex: 1 1 220px; }
+  .toggle { display: flex; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .toggle button { background: #fff; color: var(--muted); border-radius: 0; padding: 8px 14px; }
+  .toggle button.on { background: var(--violet); color: #fff; }
+  .count { color: var(--muted); font-size: 14px; }
+
+  .companies.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .companies.list { display: flex; flex-direction: column; gap: 8px; }
+
+  .company {
+    position: relative; border-radius: 14px; padding: 16px;
+    background: var(--tint); border: 1.5px solid transparent;
+  }
+  .company:hover { border-color: var(--accent); }
+  .avatar {
+    width: 44px; height: 44px; border-radius: 12px; background: var(--accent);
+    color: #fff; font-weight: 700; font-size: 20px;
+    display: grid; place-items: center; margin-bottom: 10px;
+  }
+  .company .name { font-weight: 700; }
+  .company a { color: var(--muted); font-size: 13px; text-decoration: none; word-break: break-all; }
+  .company a:hover { text-decoration: underline; }
+  .company .del {
+    position: absolute; top: 8px; left: 8px; background: transparent; color: var(--muted);
+    padding: 2px 8px; font-size: 18px; opacity: 0; transition: opacity .15s;
+  }
+  .company:hover .del { opacity: 1; }
+  .list .company { display: flex; align-items: center; gap: 14px; padding: 10px 14px; }
+  .list .avatar { margin: 0; width: 36px; height: 36px; font-size: 16px; }
+  .list .company .del { position: static; margin-inline-start: auto; opacity: .6; }
+
+  .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
+  .empty svg { display: block; margin: 0 auto 10px; }
+
+  /* ---------- כפתורים ראשיים ---------- */
+  .actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+  .actions button { flex: 1 1 220px; padding: 16px; font-size: 18px; border-radius: 14px; }
+  .btn-scan { background: linear-gradient(120deg, var(--pink), var(--coral)); }
+  .btn-show { background: linear-gradient(120deg, var(--mint), var(--sky)); }
+
+  .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+  .chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #F3EFFA; }
+  .chip b { color: var(--violet); }
+  .chip.bad { background: #FFECEC; }
+
+  /* ---------- משרות ---------- */
+  .filters { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; margin-bottom: 16px; align-items: center; }
+  .filters label { display: flex; gap: 6px; align-items: center; white-space: nowrap; font-size: 15px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: start; font-size: 14px; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 2px solid var(--line); }
+  td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:hover td { background: #FFFAF0; }
+  td a { color: var(--ink); font-weight: 500; text-decoration: none; }
+  td a:hover { color: var(--sky); text-decoration: underline; }
+  .tag { display: inline-block; font-size: 13px; padding: 2px 10px; border-radius: 999px; color: #fff; }
+  .new { background: var(--amber); color: var(--ink); font-size: 12px; padding: 1px 8px; border-radius: 999px; margin-inline-start: 6px; font-weight: 700; }
+  .loc { color: var(--muted); }
+
+  .spinner { display: inline-block; width: 16px; height: 16px; border: 3px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -3px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  @media (max-width: 700px) {
+    .filters { grid-template-columns: 1fr; }
+    header h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="27" cy="27" r="17" fill="#fff" opacity=".25"/>
+      <circle cx="27" cy="27" r="17" fill="none" stroke="#fff" stroke-width="5"/>
+      <line x1="40" y1="40" x2="56" y2="56" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <path d="M27 18 l2.6 5.4 5.9.8-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z" fill="#FFE27A"/>
+    </svg>
+    <div>
+      <h1>צייד המשרות</h1>
+      <p>החברות שאת אוהבת, המשרות שמחכות לך</p>
+    </div>
+  </header>
+
+  <div class="quote" id="quote"></div>
+
+  <!-- הוספת חברה -->
+  <section>
+    <h2><span class="dot" style="background:var(--coral)"></span>הוספת חברה</h2>
+    <form class="add-row" id="addForm">
+      <input type="text" id="nameInput" placeholder="שם החברה, למשל Wix">
+      <input type="text" id="urlInput" placeholder="קישור לאתר, למשל wix.com" dir="ltr">
+      <button class="btn-add" id="addBtn" type="submit">הוסיפי ✚</button>
+    </form>
+    <p class="hint">מספיק למלא אחד מהשניים. את השני התוכנית תשלים לבד.</p>
+    <div class="msg" id="addMsg"></div>
+  </section>
+
+  <!-- החברות שלי -->
+  <section>
+    <h2><span class="dot" style="background:var(--violet)"></span>החברות שלי <span class="count" id="count"></span></h2>
+    <div class="toolbar">
+      <input type="text" id="searchInput" placeholder="🔍 חפשי חברה ברשימה...">
+      <div class="toggle" role="group" aria-label="סוג תצוגה">
+        <button id="tilesBtn" class="on" type="button">▦ אריחים</button>
+        <button id="listBtn" type="button">☰ רשימה</button>
+      </div>
+    </div>
+    <div class="companies tiles" id="companies"></div>
+  </section>
+
+  <!-- כפתורים ראשיים -->
+  <div class="actions">
+    <button class="btn-scan" id="scanBtn">🔎 חפש משרות</button>
+    <button class="btn-show" id="showBtn">📋 הצג משרות</button>
+  </div>
+
+  <!-- משרות -->
+  <section id="jobsSection" hidden>
+    <h2><span class="dot" style="background:var(--mint)"></span>משרות <span class="count" id="jobsCount"></span></h2>
+    <div class="summary" id="summary"></div>
+    <div class="filters">
+      <input type="text" id="fText" placeholder="סינון לפי שם משרה, למשל DevOps">
+      <select id="fCompany"><option value="">כל החברות</option></select>
+      <input type="text" id="fLoc" placeholder="מיקום, למשל Tel Aviv">
+      <label><input type="checkbox" id="fNew"> רק חדשות</label>
+    </div>
+    <div id="jobs"></div>
+  </section>
+
+</div>
+
+<script>
+const QUOTES = [
+  "כל קורות חיים ששלחת הם צעד קדימה 💪",
+  "המשרה הנכונה מחפשת גם אותך ✨",
+  "את לא מתחילה מאפס. את מתחילה מניסיון 🌱",
+  "\"לא\" אחד מקרב אותך ל\"כן\" הנכון 🎯",
+  "התמדה היא כוח-על 🦸‍♀️",
+  "היום הוא יום טוב להגיש מועמדות 🌞",
+  "כל ראיון הוא אימון לראיון הבא 🎤",
+  "את שווה כל משרה שאת מחלמת עליה 💜",
+];
+const COLORS = ["--coral", "--amber", "--mint", "--sky", "--violet", "--pink"];
+const TINTS  = ["#FFF0F0", "#FFF6E5", "#E8FAF8", "#EBF3FF", "#F4ECFD", "#FDEEF7"];
+
+let companies = [];
+let jobs = [];
+let view = localStorage.getItem("view") || "tiles";
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const colorIndex = name => [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length;
+const today = () => new Date().toISOString().slice(0, 10);
+
+async function api(path, options = {}) {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "משהו השתבש");
+  return data;
+}
+
+/* ---------- משפטי חיזוק ---------- */
+let quoteI = Math.floor(Math.random() * QUOTES.length);
+function nextQuote() {
+  const q = $("quote");
+  q.style.opacity = 0;
+  setTimeout(() => { q.textContent = QUOTES[quoteI++ % QUOTES.length]; q.style.opacity = 1; }, 400);
+}
+nextQuote();
+setInterval(nextQuote, 12000);
+
+/* ---------- חברות ---------- */
+async function loadCompanies() {
+  companies = await api("/api/companies");
+  renderCompanies();
+}
+
+function renderCompanies() {
+  const term = $("searchInput").value.trim().toLowerCase();
+  const shown = companies.filter(c => c.name.toLowerCase().includes(term) || c.url.toLowerCase().includes(term));
+  const box = $("companies");
+  box.className = "companies " + view;
+  $("tilesBtn").classList.toggle("on", view === "tiles");
+  $("listBtn").classList.toggle("on", view === "list");
+  $("count").textContent = companies.length ? `(${companies.length})` : "";
+
+  if (!companies.length) {
+    box.innerHTML = emptyState("עוד אין חברות ברשימה. הוסיפי את הראשונה למעלה!");
+    return;
+  }
+  if (!shown.length) {
+    box.innerHTML = emptyState(`"${esc($("searchInput").value)}" עוד לא ברשימה. אפשר להוסיף אותה למעלה ✚`);
+    return;
+  }
+  box.innerHTML = shown.map(c => {
+    const i = colorIndex(c.name);
+    const host = c.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+    return `<div class="company" style="--accent:var(${COLORS[i]});--tint:${TINTS[i]}">
+      <div class="avatar">${esc(c.name.charAt(0).toUpperCase())}</div>
+      <div><div class="name">${esc(c.name)}</div>
+      <a href="${esc(c.url)}" target="_blank" rel="noopener" dir="ltr">${esc(host)}</a></div>
+      <button class="del" title="מחיקה" data-name="${esc(c.name)}">×</button>
+    </div>`;
+  }).join("");
+}
+
+function emptyState(text) {
+  return `<div class="empty">
+    <svg width="90" height="70" viewBox="0 0 90 70" aria-hidden="true">
+      <rect x="8" y="20" width="74" height="44" rx="8" fill="#F4ECFD"/>
+      <rect x="30" y="10" width="30" height="14" rx="5" fill="none" stroke="#9B5DE5" stroke-width="4"/>
+      <circle cx="45" cy="42" r="6" fill="#FFB547"/>
+      <circle cx="72" cy="12" r="4" fill="#F15BB5"/><circle cx="14" cy="8" r="3" fill="#2EC4B6"/>
+    </svg>${text}</div>`;
+}
+
+$("addForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("nameInput").value.trim();
+  const url = $("urlInput").value.trim();
+  const msg = $("addMsg");
+  if (!name && !url) { msg.className = "msg err"; msg.textContent = "כתבי שם או קישור 🙂"; return; }
+  $("addBtn").disabled = true;
+  msg.className = "msg"; msg.textContent = (!name || !url) ? "משלימה את הפרטים החסרים..." : "שומרת...";
+  try {
+    const c = await api("/api/companies", { method: "POST", body: JSON.stringify({ name, url }) });
+    msg.className = "msg ok"; msg.textContent = `${c.name} נוספה לרשימה 🎉`;
+    $("nameInput").value = ""; $("urlInput").value = "";
+    await loadCompanies();
+  } catch (err) {
+    msg.className = "msg err"; msg.textContent = err.message;
+  } finally {
+    $("addBtn").disabled = false;
+  }
+});
+
+$("companies").addEventListener("click", async e => {
+  const btn = e.target.closest(".del");
+  if (!btn || !confirm(`למחוק את ${btn.dataset.name} מהרשימה?`)) return;
+  await api("/api/companies?name=" + encodeURIComponent(btn.dataset.name), { method: "DELETE" });
+  await loadCompanies();
+});
+
+$("searchInput").addEventListener("input", renderCompanies);
+$("tilesBtn").addEventListener("click", () => { view = "tiles"; localStorage.setItem("view", view); renderCompanies(); });
+$("listBtn").addEventListener("click", () => { view = "list"; localStorage.setItem("view", view); renderCompanies(); });
+
+/* ---------- משרות ---------- */
+$("scanBtn").addEventListener("click", async () => {
+  if (!companies.length) { alert("קודם צריך להוסיף חברות 🙂"); return; }
+  const btn = $("scanBtn");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span> מחפשת משרות ב-${companies.length} חברות...`;
+  try {
+    const results = await api("/api/scan", { method: "POST" });
+    const totalNew = results.reduce((a, r) => a + r.new, 0);
+    $("summary").innerHTML =
+      `<span class="chip">🎉 <b>${totalNew}</b> משרות חדשות היום</span>` +
+      results.map(r => r.found
+        ? `<span class="chip" title="${esc(r.message)}">${esc(r.company)}: <b>${r.found}</b>${r.new ? ` (${r.new} חדשות)` : ""}</span>`
+        : `<span class="chip bad" title="${esc(r.message)}">${esc(r.company)}: ${esc(r.message)}</span>`
+      ).join("");
+    await showJobs();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔎 חפש משרות";
+  }
+});
+
+$("showBtn").addEventListener("click", showJobs);
+
+async function showJobs() {
+  jobs = await api("/api/jobs");
+  const sel = $("fCompany");
+  const current = sel.value;
+  const names = [...new Set(jobs.map(j => j.company))].sort();
+  sel.innerHTML = `<option value="">כל החברות</option>` + names.map(n => `<option>${esc(n)}</option>`).join("");
+  sel.value = names.includes(current) ? current : "";
+  $("jobsSection").hidden = false;
+  renderJobs();
+  $("jobsSection").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderJobs() {
+  const text = $("fText").value.trim().toLowerCase();
+  const comp = $("fCompany").value;
+  const loc = $("fLoc").value.trim().toLowerCase();
+  const onlyNew = $("fNew").checked;
+  const t = today();
+
+  const shown = jobs.filter(j =>
+    (!text || j.title.toLowerCase().includes(text)) &&
+    (!comp || j.company === comp) &&
+    (!loc || (j.location || "").toLowerCase().includes(loc)) &&
+    (!onlyNew || j.first_seen === t)
+  ).sort((a, b) => b.first_seen.localeCompare(a.first_seen) || a.company.localeCompare(b.company));
+
+  $("jobsCount").textContent = `(${shown.length} מתוך ${jobs.length})`;
+
+  if (!jobs.length) {
+    $("jobs").innerHTML = emptyState("עוד אין משרות. לחצי על \"חפש משרות\" כדי להתחיל!");
+    return;
+  }
+  if (!shown.length) {
+    $("jobs").innerHTML = emptyState("אין משרות שמתאימות לסינון. נסי מילה אחרת 🌱");
+    return;
+  }
+  $("jobs").innerHTML = `<table>
+    <thead><tr><th>חברה</th><th>מיקום</th><th>משרה</th></tr></thead>
+    <tbody>${shown.map(j => {
+      const i = colorIndex(j.company);
+      return `<tr>
+        <td><span class="tag" style="background:var(${COLORS[i]})">${esc(j.company)}</span></td>
+        <td class="loc">${esc(j.location) || "לא צוין"}</td>
+        <td><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${j.first_seen === t ? '<span class="new">חדש</span>' : ""}</td>
+      </tr>`;
+    }).join("")}</tbody></table>`;
+}
+
+["fText", "fLoc"].forEach(id => $(id).addEventListener("input", renderJobs));
+["fCompany", "fNew"].forEach(id => $(id).addEventListener("change", renderJobs));
+
+loadCompanies();
+</script>
+</body>
+</html>

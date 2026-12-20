@@ -1,0 +1,308 @@
+"""
+החלק שגולש באינטרנט:
+- משלים שם חברה מתוך קישור, וקישור מתוך שם חברה.
+- מוצא את עמוד הקריירה של חברה ואוסף ממנו משרות.
+"""
+import json
+import re
+import urllib.request
+from html.parser import HTMLParser
+from urllib.parse import urljoin, urlparse
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/130.0 Safari/537.36",
+    "Accept-Language": "he,en;q=0.8",
+}
+TIMEOUT = 12
+
+# מילים שמסמנות קישור לעמוד קריירה. אפשר להוסיף כאן מילים חדשות.
+CAREER_WORDS = ["קריירה", "דרושים", "משרות", "הצטרפו", "הצטרפי", "בואו לעבוד",
+                "careers", "career", "jobs", "join us", "join our team",
+                "work with us", "open positions", "we're hiring", "hiring"]
+
+
+# ---------- כלים בסיסיים ----------
+
+def fetch(url):
+    """מוריד עמוד ומחזיר (הכתובת הסופית, הטקסט)."""
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+        charset = resp.headers.get_content_charset() or "utf-8"
+        return resp.geturl(), resp.read().decode(charset, errors="replace")
+
+
+def fetch_json(url):
+    return json.loads(fetch(url)[1])
+
+
+class PageParser(HTMLParser):
+    """אוסף מעמוד HTML: כותרת, שם האתר וכל הקישורים."""
+
+    def __init__(self):
+        super().__init__()
+        self.title = ""
+        self.site_name = ""
+        self.links = []          # [(href, text)]
+        self._in_title = False
+        self._link_href = None
+        self._link_text = []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "title":
+            self._in_title = True
+        elif tag == "meta" and a.get("property") == "og:site_name":
+            self.site_name = (a.get("content") or "").strip()
+        elif tag == "a" and a.get("href"):
+            self._link_href = a["href"]
+            self._link_text = [a.get("aria-label") or a.get("title") or ""]
+        elif tag in ("iframe", "frame") and a.get("src"):
+            self.links.append((a["src"], ""))
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._in_title = False
+        elif tag == "a" and self._link_href is not None:
+            text = " ".join(" ".join(self._link_text).split())
+            self.links.append((self._link_href, text))
+            self._link_href = None
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title += data
+        if self._link_href is not None:
+            self._link_text.append(data)
+
+
+def parse(html):
+    p = PageParser()
+    try:
+        p.feed(html)
+    except Exception:
+        pass
+    return p
+
+
+def slugify(name):
+    return re.sub(r"[^a-z0-9]", "", name.lower())
+
+
+# ---------- השלמה אוטומטית: שם <-> קישור ----------
+
+def url_from_name(name):
+    """מנחש את אתר החברה לפי השם, ובודק שהאתר באמת קיים."""
+    slug = slugify(name)
+    if not slug:
+        return None
+    for candidate in [f"https://www.{slug}.com", f"https://{slug}.com",
+                      f"https://www.{slug}.co.il", f"https://www.{slug}.io",
+                      f"https://{slug}.ai"]:
+        try:
+            final_url, _ = fetch(candidate)
+            return final_url
+        except Exception:
+            continue
+    return None
+
+
+def name_from_url(url):
+    """מוציא את שם החברה מהאתר שלה."""
+    if not url.startswith("http"):
+        url = "https://" + url
+    try:
+        _, html = fetch(url)
+        page = parse(html)
+        name = page.site_name
+        title = " ".join(page.title.split())
+        if not name and title:
+            parts = [p.strip() for p in re.split(r"\s[|\-–—:·]\s", title) if p.strip()]
+            if parts:
+                name = min(parts, key=len)   # בדרך כלל החלק הקצר הוא שם החברה
+        if name:
+            return _clean_name(name)
+    except Exception:
+        pass
+    return _clean_name(urlparse(url).netloc)
+
+
+def _clean_name(name):
+    """'www.wix.com' -> 'Wix'. שם רגיל נשאר כמו שהוא."""
+    name = re.sub(r"^(careers?|jobs|work)\s+(at|@)\s+|\s+(careers?|jobs)$|^קריירה ב-?|^דרושים ב-?", "",
+                  name.strip(), flags=re.I).strip()
+    if " " not in name and "." in name:
+        name = name.lower().removeprefix("www.").split(".")[0].capitalize()
+    return name
+
+
+# ---------- מערכות גיוס מוכרות (API) ----------
+
+ATS_PATTERNS = [
+    ("greenhouse", re.compile(r"(?:job-boards|boards)(?:-api)?\.greenhouse\.io/(?:v1/boards/|embed/job_board(?:/js)?\?for=)?([A-Za-z0-9_-]+)")),
+    ("lever", re.compile(r"jobs\.lever\.co/([A-Za-z0-9_.-]+)")),
+    ("ashby", re.compile(r"jobs\.ashbyhq\.com/([A-Za-z0-9_.%-]+)")),
+    ("comeet", re.compile(r"comeet\.com/jobs/([A-Za-z0-9_.-]+/[A-Za-z0-9.]+)")),
+]
+BAD_SLUGS = {"embed", "v1", "js", "jobs", "boards"}
+
+
+def detect_ats(html):
+    for kind, pattern in ATS_PATTERNS:
+        for slug in pattern.findall(html):
+            if slug.lower() not in BAD_SLUGS:
+                return kind, slug
+    return None
+
+
+def jobs_from_ats(kind, slug):
+    if kind == "greenhouse":
+        data = fetch_json(f"https://boards-api.greenhouse.io/v1/boards/{slug}/jobs")
+        return [{"title": j["title"],
+                 "location": (j.get("location") or {}).get("name", ""),
+                 "url": j["absolute_url"]} for j in data.get("jobs", [])]
+    if kind == "lever":
+        data = fetch_json(f"https://api.lever.co/v0/postings/{slug}?mode=json")
+        return [{"title": j["text"],
+                 "location": (j.get("categories") or {}).get("location", ""),
+                 "url": j["hostedUrl"]} for j in data]
+    if kind == "ashby":
+        data = fetch_json(f"https://api.ashbyhq.com/posting-api/job-board/{slug}")
+        return [{"title": j["title"],
+                 "location": j.get("location", ""),
+                 "url": j["jobUrl"]} for j in data.get("jobs", [])]
+    if kind == "comeet":
+        _, html = fetch(f"https://www.comeet.com/jobs/{slug}")
+        m = re.search(r"COMPANY_POSITIONS_DATA\s*=\s*(\[.*?\]);", html, re.S)
+        if not m:
+            return generic_jobs(html, f"https://www.comeet.com/jobs/{slug}")
+        jobs = []
+        for p in json.loads(m.group(1)):
+            loc = p.get("location") or {}
+            jobs.append({"title": p.get("name", ""),
+                         "location": loc.get("name") or loc.get("city") or "",
+                         "url": p.get("url_comeet_hosted_page") or p.get("url_active_page") or ""})
+        return [j for j in jobs if j["url"]]
+    return []
+
+
+# ---------- חיפוש כללי בעמוד קריירה ----------
+
+JOB_LINK = re.compile(r"/(jobs?|positions?|careers?|openings?|vacanc\w*|roles?|apply|משרה|משרות)/[^/?#]+", re.I)
+
+
+def generic_jobs(html, base_url):
+    """מנחש אילו קישורים בעמוד הם משרות."""
+    jobs, seen = [], set()
+    for href, text in parse(html).links:
+        url = urljoin(base_url, href).split("#")[0]
+        if url in seen or not JOB_LINK.search(urlparse(url).path):
+            continue
+        if not (4 <= len(text) <= 120) or text.lower() in CAREER_WORDS:
+            continue
+        seen.add(url)
+        jobs.append({"title": text, "location": "", "url": url})
+    return jobs
+
+
+CAREER_IN_URL = re.compile(r"career|jobs|קריירה|דרושים|join", re.I)
+OPEN_POSITIONS_WORDS = ["open positions", "all jobs", "view jobs", "see jobs", "view openings",
+                        "all positions", "משרות פתוחות", "לכל המשרות", "positions"]
+COMMON_PATHS = ["/careers", "/jobs", "/careers/", "/about/careers", "/company/careers"]
+
+
+def find_careers_links(html, base_url):
+    """מחזיר קישורים שנראים כמו עמוד קריירה, הטובים ביותר קודם."""
+    good, ok = [], []
+    for href, text in parse(html).links:
+        url = urljoin(base_url, href).split("#")[0]
+        if not url.startswith("http"):
+            continue
+        if CAREER_IN_URL.search(urlparse(url).netloc + urlparse(url).path):
+            good.append(url)                      # המילה מופיעה בכתובת עצמה
+        elif any(word in text.lower() for word in CAREER_WORDS):
+            ok.append(url)                        # המילה מופיעה רק בטקסט
+    return list(dict.fromkeys(good + ok))
+
+
+def find_jobs(company):
+    """מחזיר (רשימת משרות, הודעה קצרה על מה שקרה)."""
+    try:
+        home_url, home_html = fetch(company["url"])
+    except Exception:
+        return [], "לא הצלחתי לפתוח את האתר"
+
+    # מי יכול להיות עמוד הקריירה? קודם קישורים מהעמוד, ואחר כך כתובות נפוצות.
+    candidates = find_careers_links(home_html, home_url)[:3]
+    root = f"{urlparse(home_url).scheme}://{urlparse(home_url).netloc}"
+    candidates += [root + p for p in COMMON_PATHS]
+
+    pages = [(home_url, home_html)]
+    visited = {home_url}
+    found_careers = bool(CAREER_IN_URL.search(home_url))
+
+    def try_page(page_url, page_html):
+        # 1. מערכת גיוס מוכרת (Greenhouse, Lever, Comeet, Ashby)?
+        ats = detect_ats(page_html)
+        if ats:
+            try:
+                jobs = jobs_from_ats(*ats)
+                if jobs:
+                    return jobs, f"נמצא דרך {ats[0]}"
+            except Exception:
+                pass
+        # 2. קישורים שנראים כמו משרות?
+        if CAREER_IN_URL.search(page_url):
+            jobs = generic_jobs(page_html, page_url)
+            if jobs:
+                return jobs, "נמצא בעמוד הקריירה"
+        return None
+
+    result = try_page(home_url, home_html)
+    if result:
+        return result
+
+    for url in candidates:
+        if url in visited or len(pages) > 4:
+            continue
+        visited.add(url)
+        try:
+            page_url, page_html = fetch(url)
+        except Exception:
+            continue
+        found_careers = True
+        pages.append((page_url, page_html))
+        result = try_page(page_url, page_html)
+        if result:
+            return result
+        # צעד נוסף: אולי בעמוד הקריירה יש קישור "משרות פתוחות"
+        for href, text in parse(page_html).links:
+            if any(w in text.lower() for w in OPEN_POSITIONS_WORDS):
+                inner = urljoin(page_url, href).split("#")[0]
+                if inner in visited or not inner.startswith("http"):
+                    continue
+                visited.add(inner)
+                try:
+                    result = try_page(*fetch(inner))
+                except Exception:
+                    result = None
+                if result:
+                    return result
+                break
+        if CAREER_IN_URL.search(page_url):
+            break   # מצאנו עמוד קריירה אמיתי, אין טעם לנסות עוד כתובות
+
+    # 3. ניסיון אחרון: אולי יש לחברה לוח משרות ב-Greenhouse או Lever בשם שלה
+    host_parts = urlparse(home_url).netloc.lower().removeprefix("www.").split(".")
+    domain_slug = host_parts[-2] if len(host_parts) >= 2 else host_parts[0]
+    for slug in dict.fromkeys([slugify(company["name"]), domain_slug]):
+        for kind in ("greenhouse", "lever"):
+            try:
+                jobs = jobs_from_ats(kind, slug)
+                if jobs:
+                    return jobs, f"נמצא דרך {kind}"
+            except Exception:
+                pass
+
+    if not found_careers:
+        return [], "לא מצאתי עמוד קריירה"
+    return [], "מצאתי עמוד קריירה, אבל המשרות נטענות בדרך שהתוכנית עוד לא יודעת לקרוא"
