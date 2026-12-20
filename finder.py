@@ -4,7 +4,10 @@
 - מוצא את עמוד הקריירה של חברה ואוסף ממנו משרות.
 """
 import json
+import os
 import re
+import subprocess
+import time
 import urllib.request
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlparse
@@ -27,7 +30,7 @@ CAREER_WORDS = ["קריירה", "דרושים", "משרות", "הצטרפו", "�
 MY_AREAS = [
     # תל אביב והסביבה
     "תל אביב", "tel aviv", "tlv", "רמת גן", "ramat gan", "גבעתיים", "givatayim",
-    "בני ברק", "bnei brak", "bene beraq", "הרצליה", "herzliya", "herzliyya", "herzelia",
+    "בני ברק", "bnei brak", "bene beraq",
     "ראשון לציון", "rishon lezion", "rishon le zion",
     "חולון", "holon", "בת ים", "bat yam", "אור יהודה", "or yehuda",
     # ירושלים
@@ -43,6 +46,7 @@ NOT_MY_AREAS = [
     "פתח תקווה", "פתח תקוה", "petah tikva", "petach tikva", "petah tiqva",
     "כפר סבא", "kfar saba", "kefar sava", "רעננה", "raanana",
     "הוד השרון", "hod hasharon", "ראש העין", "rosh haayin", "rosh ha ayin",
+    "הרצליה", "herzliya", "herzliyya", "herzelia",
     "חיפה", "haifa", "יוקנעם", "yokneam", "yoqneam", "באר שבע", "beer sheva", "beersheba", "be er sheva",
     "נתניה", "netanya", "קיסריה", "caesarea", "רחובות", "rehovot", "נס ציונה", "ness ziona", "nes ziona",
     "מגדל העמק", "migdal haemek", "כרמיאל", "karmiel", "carmiel", "אשדוד", "ashdod", "אשקלון", "ashkelon",
@@ -206,6 +210,24 @@ ATS_PATTERNS = [
 ]
 BAD_SLUGS = {"embed", "v1", "js", "jobs", "boards"}
 
+# חברות שמשתמשות ב-Workday. בעמוד הקריירה שלהן הקישור נטען מאוחר, אז התוכנית לא רואה אותו לבד.
+# כל הכתובות נבדקו ועבדו. אפשר להוסיף כאן עוד: האתר של החברה -> הכתובת שלה ב-Workday.
+WORKDAY_SITES = {
+    "nvidia.com": "nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite",
+    "medtronic.com": "medtronic.wd1.myworkdayjobs.com/MedtronicCareers",
+    "intel.com": "intel.wd1.myworkdayjobs.com/External",
+    "salesforce.com": "salesforce.wd12.myworkdayjobs.com/External_Career_Site",
+    "appliedmaterials.com": "amat.wd1.myworkdayjobs.com/External",
+    "marvell.com": "marvell.wd1.myworkdayjobs.com/MarvellCareers",
+    "philips.com": "philips.wd3.myworkdayjobs.com/jobs-and-careers",
+    "gehealthcare.com": "gehc.wd5.myworkdayjobs.com/GEHC_ExternalSite",
+    "hp.com": "hp.wd5.myworkdayjobs.com/ExternalCareerSite",
+    "kla.com": "kla.wd1.myworkdayjobs.com/Search",
+    "paypal.com": "paypal.wd1.myworkdayjobs.com/jobs",
+    "motorolasolutions.com": "motorolasolutions.wd5.myworkdayjobs.com/Careers",
+    "mastercard.com": "mastercard.wd1.myworkdayjobs.com/CorporateCareers",
+}
+
 
 def detect_ats(html):
     for kind, pattern in ATS_PATTERNS:
@@ -248,6 +270,19 @@ def jobs_from_ats(kind, slug):
     return []
 
 
+def post_json_with_curl(url, payload):
+    """שולח בקשה דרך curl (מובנה בווינדוס). Workday חוסם בקשות שמגיעות ישר מפייתון, אבל לא את curl."""
+    curl = "curl.exe" if os.name == "nt" else "curl"
+    result = subprocess.run(
+        [curl, "-s", "--fail", "--max-time", str(TIMEOUT), "-X", "POST",
+         "-H", "Content-Type: application/json", "-H", "Accept: application/json",
+         "--data-binary", "@-", url],
+        input=json.dumps(payload).encode(), capture_output=True)
+    if result.returncode != 0:
+        raise OSError(f"curl נכשל (קוד {result.returncode})")
+    return json.loads(result.stdout.decode("utf-8"))
+
+
 def workday_jobs(slug, max_jobs=400):
     """קורא משרות בישראל מאתר Workday של חברה. slug נראה כך: 'nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite'."""
     host, site = slug.split("/")[0], slug.split("/")[-1]
@@ -255,19 +290,14 @@ def workday_jobs(slug, max_jobs=400):
     api = f"https://{host}/wday/cxs/{tenant}/{site}/jobs"
     jobs, offset = [], 0
     while offset < max_jobs:
-        body = json.dumps({"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": "Israel"}).encode()
-        # בלי Origin ו-Referer, Workday עונה "Too Many Requests"
-        req = urllib.request.Request(api, data=body, headers={
-            **HEADERS, "Content-Type": "application/json", "Accept": "application/json",
-            "Origin": f"https://{host}", "Referer": f"https://{host}/{site}"})
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        data = post_json_with_curl(api, {"appliedFacets": {}, "limit": 20, "offset": offset, "searchText": "Israel"})
         postings = data.get("jobPostings") or []
         for p in postings:
             loc = p.get("locationsText") or ""
             path = p.get("externalPath", "")
             if re.fullmatch(r"\d+ Locations?", loc):
-                loc = "Israel"   # "3 Locations": המשרה נמצאה בחיפוש "Israel", אז לפחות אחד מהם בישראל
+                # כמה מיקומים: המשרה נמצאה בחיפוש "Israel", אבל לא יודעים איפה בדיוק. משאירים אותה, כדי לא לפספס.
+                loc = "Israel (כמה מיקומים)"
             elif loc.strip().lower() == "israel":
                 # לפעמים העיר מופיעה רק בקישור: /job/Israel-Yokneam/...
                 m = re.match(r"/job/([^/]+)/", path)
@@ -278,6 +308,7 @@ def workday_jobs(slug, max_jobs=400):
         offset += 20
         if len(postings) < 20 or offset >= (data.get("total") or 0):
             break
+        time.sleep(1)   # לאט, כדי ש-Workday לא יחסום
     return jobs
 
 
@@ -320,12 +351,53 @@ def find_careers_links(html, base_url):
     return list(dict.fromkeys(good + ok))
 
 
+def jobs_from_source(source):
+    """קורא משרות ממקום ששמרנו בחיפוש קודם."""
+    if source["kind"] == "page":
+        page_url, html = fetch(source["url"])
+        return generic_jobs(html, page_url)
+    return jobs_from_ats(source["kind"], source["slug"])
+
+
+def known_workday(url):
+    """אם החברה בטבלת Workday, מחזיר את הכתובת שלה שם."""
+    host = urlparse(url if url.startswith("http") else "https://" + url).netloc.lower()
+    for domain, slug in WORKDAY_SITES.items():
+        if host == domain or host.endswith("." + domain):
+            return slug
+    return None
+
+
 def find_jobs(company):
-    """מחזיר (רשימת משרות, הודעה קצרה על מה שקרה)."""
+    """מחזיר (רשימת משרות, הודעה קצרה, המקום שבו נמצאו המשרות או None).
+    קודם מנסה את המקום ששמרנו בחיפוש הקודם, כדי לא לבדוק שוב את כל האפשרויות."""
+    source = company.get("source")
+    if source:
+        try:
+            jobs = jobs_from_source(source)
+            if jobs:
+                return jobs, f"נמצא במקום השמור ({source['kind']})", source
+        except Exception:
+            pass   # המקום השמור לא עובד יותר. מחפשים מחדש.
+
+    slug = known_workday(company["url"])
+    if slug:
+        try:
+            jobs = workday_jobs(slug)
+            if jobs:
+                return jobs, "נמצא דרך workday", {"kind": "workday", "slug": slug}
+        except Exception:
+            pass
+
+    return _search_jobs(company)
+
+
+def _search_jobs(company):
+    """מחפש את המשרות מאפס: עמוד הבית, עמודי קריירה, ומערכות גיוס מוכרות."""
     try:
         home_url, home_html = fetch(company["url"])
     except Exception:
-        return [], "לא הצלחתי לפתוח את האתר"
+        return [], "לא הצלחתי לפתוח את האתר", None
 
     # מי יכול להיות עמוד הקריירה? קודם קישורים מהעמוד, ואחר כך כתובות נפוצות.
     candidates = find_careers_links(home_html, home_url)[:3]
@@ -343,14 +415,14 @@ def find_jobs(company):
             try:
                 jobs = jobs_from_ats(*ats)
                 if jobs:
-                    return jobs, f"נמצא דרך {ats[0]}"
+                    return jobs, f"נמצא דרך {ats[0]}", {"kind": ats[0], "slug": ats[1]}
             except Exception:
                 pass
         # 2. קישורים שנראים כמו משרות?
         if CAREER_IN_URL.search(page_url):
             jobs = generic_jobs(page_html, page_url)
             if jobs:
-                return jobs, "נמצא בעמוד הקריירה"
+                return jobs, "נמצא בעמוד הקריירה", {"kind": "page", "url": page_url}
         return None
 
     result = try_page(home_url, home_html)
@@ -395,10 +467,10 @@ def find_jobs(company):
             try:
                 jobs = jobs_from_ats(kind, slug)
                 if jobs:
-                    return jobs, f"נמצא דרך {kind}"
+                    return jobs, f"נמצא דרך {kind}", {"kind": kind, "slug": slug}
             except Exception:
                 pass
 
     if not found_careers:
-        return [], "לא מצאתי עמוד קריירה"
-    return [], "מצאתי עמוד קריירה, אבל המשרות נטענות בדרך שהתוכנית עוד לא יודעת לקרוא"
+        return [], "לא מצאתי עמוד קריירה", None
+    return [], "מצאתי עמוד קריירה, אבל המשרות נטענות בדרך שהתוכנית עוד לא יודעת לקרוא", None

@@ -26,7 +26,9 @@ def scan_all():
     companies = storage.get_companies()
 
     def scan_one(company):
-        jobs, message = finder.find_jobs(company)
+        jobs, message, source = finder.find_jobs(company)
+        if source:
+            storage.set_company_source(company["name"], source)
         jobs = [j for j in jobs if finder.in_my_area(j.get("location"))]
         new_count = storage.save_company_jobs(company["name"], jobs, today)
         return {"company": company["name"], "found": len(jobs),

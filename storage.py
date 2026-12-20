@@ -68,6 +68,17 @@ def update_company(name, new_name, he_name):
         return None
 
 
+def set_company_source(name, source):
+    """שומר איפה נמצאו המשרות של החברה, כדי שבחיפוש הבא ננסה קודם שם."""
+    with _lock:
+        companies = _read(COMPANIES_FILE)
+        for c in companies:
+            if c["name"] == name and c.get("source") != source:
+                c["source"] = source
+                _write(COMPANIES_FILE, companies)
+                return
+
+
 def delete_company(name):
     with _lock:
         companies = [c for c in _read(COMPANIES_FILE) if c["name"] != name]

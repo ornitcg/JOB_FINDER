@@ -85,6 +85,7 @@
 {"name": "Varonis", "he": "ורוניס", "url": "https://www.varonis.com", "cat": "סייבר", "size": "בינונית", "city": "Herzliya"},
 {"name": "BigID", "he": "ביג איי די", "url": "https://bigid.com", "cat": "סייבר", "size": "סטארטאפ", "city": "Tel Aviv"},
 {"name": "Hunters", "he": "האנטרס", "url": "https://www.hunters.security", "cat": "סייבר", "size": "סטארטאפ", "city": "Tel Aviv"},
+{"name": "Alice (ActiveFence)", "he": "אליס (אקטיבפנס)", "url": "https://alice.io", "cat": "סייבר", "size": "בינונית", "city": "Ramat Gan"},
 {"name": "Cognyte", "he": "קוגנייט", "url": "https://www.cognyte.com", "cat": "סייבר", "size": "בינונית", "city": "Herzliya"},
 
 {"name": "Intel", "he": "אינטל", "url": "https://www.intel.com", "cat": "שבבים וחומרה", "size": "גדולה", "city": "Petah Tikva"},
@@ -254,6 +255,7 @@
 {"name": "Formula Systems", "he": "פורמולה מערכות", "url": "https://www.formulasystems.com", "cat": "ייעוץ ואינטגרציה", "size": "גדולה", "city": "Or Yehuda"},
 {"name": "Aman Group", "he": "קבוצת אמן", "url": "https://www.aman.co.il", "cat": "ייעוץ ואינטגרציה", "size": "בינונית", "city": "Petah Tikva"},
 {"name": "Yael Group", "he": "קבוצת יעל", "url": "https://www.yael.co.il", "cat": "ייעוץ ואינטגרציה", "size": "בינונית", "city": "Rosh HaAyin"},
+{"name": "Abra", "he": "אברא", "url": "https://www.abra-it.com", "cat": "ייעוץ ואינטגרציה", "size": "בינונית", "city": "Kfar Saba"},
 {"name": "Bynet", "he": "בינת", "url": "https://www.bynet.co.il", "cat": "ייעוץ ואינטגרציה", "size": "גדולה", "city": "Rosh HaAyin"},
 {"name": "Hilan", "he": "חילן", "url": "https://www.hilan.co.il", "cat": "ייעוץ ואינטגרציה", "size": "גדולה", "city": "Bnei Brak"},
 {"name": "Sela", "he": "סלע", "url": "https://www.sela.co.il", "cat": "ייעוץ ואינטגרציה", "size": "בינונית", "city": "Bnei Brak"},
