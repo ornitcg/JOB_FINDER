@@ -65,6 +65,7 @@ class Handler(BaseHTTPRequestHandler):
             body = self._body()
             name = (body.get("name") or "").strip()
             url = (body.get("url") or "").strip()
+            he_name = (body.get("he_name") or "").strip()
             if not name and not url:
                 return self._send(400, {"error": "צריך שם או קישור"})
             if url and not url.startswith("http"):
@@ -75,9 +76,16 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"error": f"לא מצאתי אתר בשם {name}. נסי להזין קישור."})
             if not name:
                 name = finder.name_from_url(url)
-            if not storage.add_company(name, url):
+            if not storage.add_company(name, url, he_name):
                 return self._send(409, {"error": f"{name} כבר ברשימה"})
-            self._send(200, {"name": name, "url": url})
+            self._send(200, {"name": name, "url": url, "he_name": he_name})
+        elif path == "/api/companies/he-name":
+            body = self._body()
+            name = body.get("name") or ""
+            he_name = (body.get("he_name") or "").strip()
+            if not storage.set_he_name(name, he_name):
+                return self._send(404, {"error": f"{name} לא ברשימה"})
+            self._send(200, {"ok": True})
         elif path == "/api/scan":
             self._send(200, scan_all())
         else:

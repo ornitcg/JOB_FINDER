@@ -116,6 +116,7 @@
   .company {
     position: relative; border-radius: 14px; padding: 16px;
     background: var(--tint); border: 1.5px solid transparent;
+    color: inherit; text-decoration: none; cursor: pointer;
   }
   .company:hover { border-color: var(--accent); }
   .avatar {
@@ -124,16 +125,16 @@
     display: grid; place-items: center; margin-bottom: 10px;
   }
   .company .name { font-weight: 700; }
-  .company a { color: var(--muted); font-size: 13px; text-decoration: none; word-break: break-all; }
-  .company a:hover { text-decoration: underline; }
-  .company .del {
-    position: absolute; top: 8px; left: 8px; background: transparent; color: var(--muted);
-    padding: 2px 8px; font-size: 18px; opacity: 0; transition: opacity .15s;
-  }
-  .company:hover .del { opacity: 1; }
+  .company .host { color: var(--muted); font-size: 13px; word-break: break-all; }
+  .company:hover .host { text-decoration: underline; }
+  .company .he { font-size: 14px; color: var(--ink); opacity: .75; }
+  .company .tools { position: absolute; top: 6px; left: 6px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+  .company:hover .tools { opacity: 1; }
+  .company .tools button { background: transparent; color: var(--muted); padding: 2px 6px; font-size: 16px; }
+  .company .del { font-size: 18px; }
   .list .company { display: flex; align-items: center; gap: 14px; padding: 10px 14px; }
   .list .avatar { margin: 0; width: 36px; height: 36px; font-size: 16px; }
-  .list .company .del { position: static; margin-inline-start: auto; opacity: .6; }
+  .list .company .tools { position: static; margin-inline-start: auto; opacity: .6; }
 
   .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
   .empty svg { display: block; margin: 0 auto 10px; }
@@ -200,9 +201,10 @@
     <form class="add-row" id="addForm">
       <input type="text" id="nameInput" placeholder="שם החברה, למשל Wix">
       <input type="text" id="urlInput" placeholder="קישור לאתר, למשל wix.com" dir="ltr">
+      <input type="text" id="heInput" placeholder="שם בעברית (לא חובה), למשל ויקס">
       <button class="btn-add" id="addBtn" type="submit">הוסיפי ✚</button>
     </form>
-    <p class="hint">מספיק למלא אחד מהשניים. את השני התוכנית תשלים לבד.</p>
+    <p class="hint">מספיק למלא שם או קישור. את השני התוכנית תשלים לבד.</p>
     <div class="msg" id="addMsg"></div>
   </section>
 
@@ -282,7 +284,7 @@ function nextQuote() {
   s.style.opacity = 0;
   setTimeout(() => { s.textContent = QUOTES[quoteI++ % QUOTES.length]; s.style.opacity = 1; }, 400);
 }
-setInterval(nextQuote, 8000);
+setInterval(nextQuote, 30000);
 
 /* ---------- חברות ---------- */
 async function loadCompanies() {
@@ -292,7 +294,10 @@ async function loadCompanies() {
 
 function renderCompanies() {
   const term = $("searchInput").value.trim().toLowerCase();
-  const shown = companies.filter(c => c.name.toLowerCase().includes(term) || c.url.toLowerCase().includes(term));
+  const shown = companies.filter(c =>
+    c.name.toLowerCase().includes(term) ||
+    (c.he_name || "").includes(term) ||
+    c.url.toLowerCase().includes(term));
   const box = $("companies");
   box.className = "companies " + view;
   $("tilesBtn").classList.toggle("on", view === "tiles");
@@ -310,12 +315,16 @@ function renderCompanies() {
   box.innerHTML = shown.map(c => {
     const i = colorIndex(c.name);
     const host = c.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-    return `<div class="company" style="--accent:var(${COLORS[i]});--tint:${TINTS[i]}">
+    return `<a class="company" href="${esc(c.url)}" target="_blank" rel="noopener" style="--accent:var(${COLORS[i]});--tint:${TINTS[i]}">
       <div class="avatar">${esc(c.name.charAt(0).toUpperCase())}</div>
       <div><div class="name">${esc(c.name)}</div>
-      <a href="${esc(c.url)}" target="_blank" rel="noopener" dir="ltr">${esc(host)}</a></div>
-      <button class="del" title="מחיקה" data-name="${esc(c.name)}">×</button>
-    </div>`;
+      ${c.he_name ? `<div class="he">${esc(c.he_name)}</div>` : ""}
+      <div class="host" dir="ltr">${esc(host)}</div></div>
+      <div class="tools">
+        <button class="edit" type="button" title="שם בעברית" data-name="${esc(c.name)}">✏️</button>
+        <button class="del" type="button" title="מחיקה" data-name="${esc(c.name)}">×</button>
+      </div>
+    </a>`;
   }).join("");
 }
 
@@ -333,14 +342,15 @@ $("addForm").addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("nameInput").value.trim();
   const url = $("urlInput").value.trim();
+  const he_name = $("heInput").value.trim();
   const msg = $("addMsg");
   if (!name && !url) { msg.className = "msg err"; msg.textContent = "כתבי שם או קישור 🙂"; return; }
   $("addBtn").disabled = true;
   msg.className = "msg"; msg.textContent = (!name || !url) ? "משלימה את הפרטים החסרים..." : "שומרת...";
   try {
-    const c = await api("/api/companies", { method: "POST", body: JSON.stringify({ name, url }) });
+    const c = await api("/api/companies", { method: "POST", body: JSON.stringify({ name, url, he_name }) });
     msg.className = "msg ok"; msg.textContent = `${c.name} נוספה לרשימה 🎉`;
-    $("nameInput").value = ""; $("urlInput").value = "";
+    $("nameInput").value = ""; $("urlInput").value = ""; $("heInput").value = "";
     await loadCompanies();
   } catch (err) {
     msg.className = "msg err"; msg.textContent = err.message;
@@ -350,8 +360,20 @@ $("addForm").addEventListener("submit", async e => {
 });
 
 $("companies").addEventListener("click", async e => {
+  const edit = e.target.closest(".edit");
+  if (edit) {
+    e.preventDefault();   // כדי שלחיצה על ✏️ לא תפתח את אתר החברה
+    const c = companies.find(c => c.name === edit.dataset.name);
+    const he_name = prompt(`שם בעברית ל-${c.name}:`, c.he_name || "");
+    if (he_name === null) return;   // לחצו "ביטול"
+    await api("/api/companies/he-name", { method: "POST", body: JSON.stringify({ name: c.name, he_name }) });
+    await loadCompanies();
+    return;
+  }
   const btn = e.target.closest(".del");
-  if (!btn || !confirm(`למחוק את ${btn.dataset.name} מהרשימה?`)) return;
+  if (!btn) return;
+  e.preventDefault();   // כדי שלחיצה על × לא תפתח את אתר החברה
+  if (!confirm(`למחוק את ${btn.dataset.name} מהרשימה?`)) return;
   await api("/api/companies?name=" + encodeURIComponent(btn.dataset.name), { method: "DELETE" });
   await loadCompanies();
 });

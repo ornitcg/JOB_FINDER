@@ -34,15 +34,27 @@ def get_companies():
         return _read(COMPANIES_FILE)
 
 
-def add_company(name, url):
+def add_company(name, url, he_name=""):
     with _lock:
         companies = _read(COMPANIES_FILE)
         if any(c["name"].lower() == name.lower() for c in companies):
             return False
-        companies.append({"name": name, "url": url})
+        companies.append({"name": name, "url": url, "he_name": he_name})
         companies.sort(key=lambda c: c["name"].lower())
         _write(COMPANIES_FILE, companies)
         return True
+
+
+def set_he_name(name, he_name):
+    """שומר שם בעברית לחברה שכבר ברשימה. מחזיר False אם החברה לא נמצאה."""
+    with _lock:
+        companies = _read(COMPANIES_FILE)
+        for c in companies:
+            if c["name"] == name:
+                c["he_name"] = he_name
+                _write(COMPANIES_FILE, companies)
+                return True
+        return False
 
 
 def delete_company(name):
