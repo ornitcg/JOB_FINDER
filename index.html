@@ -154,20 +154,15 @@
   .empty { text-align: center; color: var(--muted); padding: 26px 10px; }
   .empty svg { display: block; margin: 0 auto 10px; }
 
-  /* ---------- כותרת וסינון דביקים, וכפתור "למעלה" ---------- */
-  /* גוללים למטה: נעלמים. גוללים למעלה: מופיעים מיד. */
+  /* ---------- כותרת והוספת חברה דביקות, וכפתור "למעלה" ---------- */
+  /* גוללים למטה: נעלמות. גוללים למעלה: מופיעות מיד. */
   .topbar {
     position: sticky; top: 0; z-index: 10;
-    background: var(--bg); padding: 10px 0; margin-top: -10px;
+    background: var(--bg); padding: 10px 0 1px; margin-top: -10px;
     transition: transform .25s;
   }
-  .filters {
-    position: sticky; top: var(--bar-h, 0px); z-index: 9;
-    background: var(--card); padding: 10px 0;
-    transition: transform .25s;
-  }
+  .topbar section { margin: 14px 0 12px; }
   body.bar-hidden .topbar { transform: translateY(-110%); }
-  body.bar-hidden .filters { transform: translateY(calc(-100% - var(--bar-h, 0px) - 20px)); }
   body.stuck .topbar { box-shadow: 0 8px 14px -10px rgba(0,0,0,.25); }
   .to-top {
     position: fixed; bottom: 22px; left: 22px; z-index: 10;
@@ -238,13 +233,6 @@
       <p>החברות שאת אוהבת, המשרות שמחכות לך</p>
     </div>
   </header>
-  </div>
-
-  <div class="notes" id="notes">
-    <div class="note"><span></span></div>
-    <div class="note"><span></span></div>
-    <div class="note"><span></span></div>
-  </div>
 
   <!-- הוספת חברה -->
   <section>
@@ -258,6 +246,13 @@
     <p class="hint">מספיק למלא שם או קישור. את השני התוכנית תשלים לבד.</p>
     <div class="msg" id="addMsg"></div>
   </section>
+  </div>
+
+  <div class="notes" id="notes">
+    <div class="note"><span></span></div>
+    <div class="note"><span></span></div>
+    <div class="note"><span></span></div>
+  </div>
 
   <!-- החברות שלי -->
   <section>
@@ -630,12 +625,7 @@ function renderJobs() {
 ["fText", "fLoc"].forEach(id => $(id).addEventListener("input", renderJobs));
 ["fCompany", "fNew"].forEach(id => $(id).addEventListener("change", renderJobs));
 
-/* ---------- גלילה: למטה -> הכותרת והסינון נעלמים, למעלה -> מופיעים מיד ---------- */
-// הסינון נדבק מתחת לכותרת, אז צריך לדעת כמה הכותרת גבוהה
-const setBarHeight = () => document.body.style.setProperty("--bar-h", $("topbar").offsetHeight + "px");
-setBarHeight();
-addEventListener("resize", setBarHeight);
-
+/* ---------- גלילה: למטה -> הכותרת והוספת חברה נעלמות, למעלה -> מופיעות מיד ---------- */
 let lastY = scrollY;
 addEventListener("scroll", () => {
   const y = scrollY;
