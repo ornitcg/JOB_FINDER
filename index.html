@@ -136,9 +136,13 @@
     object-fit: contain; padding: 6px; background: #fff;
   }
   .company .name { font-weight: 700; }
-  .company .host { color: var(--muted); font-size: 13px; word-break: break-all; }
+  .company .host { color: var(--muted); font-size: 13px; }
   .company:hover .host { text-decoration: underline; }
-  .company .he { font-size: 14px; color: var(--ink); opacity: .75; }
+  .company .he { font-size: 14px; font-weight: 400; color: var(--ink); opacity: .75; }
+  /* כל שורה באריח בשורה אחת. טקסט ארוך מתקצר ב-"...", וכך כל האריחים באותו גובה */
+  .company .text { min-width: 0; }
+  .company .name, .company .host { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .company .host { display: block; }
   .company .tools { position: absolute; top: 6px; left: 6px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
   .company:hover .tools { opacity: 1; }
   .company .tools button { background: transparent; color: var(--muted); padding: 2px 6px; font-size: 16px; }
@@ -431,9 +435,8 @@ function renderCompanies() {
     const host = c.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
     return `<a class="company" href="${esc(c.url)}" target="_blank" rel="noopener" style="--accent:var(${COLORS[i]});--tint:${TINTS[i]}">
       <div class="avatar">${esc(c.name.charAt(0).toUpperCase())}${logo(c.url)}</div>
-      <div><div class="name">${esc(c.name)}</div>
-      ${c.he_name ? `<div class="he">${esc(c.he_name)}</div>` : ""}
-      <div class="host" dir="ltr">${esc(host)}</div></div>
+      <div class="text"><div class="name" title="${esc(c.name)}${c.he_name ? " · " + esc(c.he_name) : ""}">${esc(c.name)}${c.he_name ? ` <span class="he">· ${esc(c.he_name)}</span>` : ""}</div>
+      <div class="host" dir="ltr" title="${esc(host)}">${esc(host)}</div></div>
       <div class="tools">
         <button class="edit" type="button" title="עריכת שם" data-name="${esc(c.name)}">✏️</button>
         <button class="del" type="button" title="מחיקה" data-name="${esc(c.name)}">×</button>

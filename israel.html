@@ -62,7 +62,10 @@
   .name { font-weight: 700; }
   .he { font-size: 14px; opacity: .75; }
   .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
-  .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tags { display: flex; flex-wrap: nowrap; overflow: hidden; gap: 4px; margin-top: 6px; }
+  .tag { white-space: nowrap; }
+  /* כל שורה באריח בשורה אחת. טקסט ארוך מתקצר ב-"...", וכך כל האריחים באותו גובה */
+  .name, .he, .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tag { font-size: 11px; padding: 1px 8px; border-radius: 999px; color: #fff; background: var(--c); }
   .tag.area { background: var(--amber); color: var(--ink); }
   .tag.size { background: #EEE9F7; color: var(--ink); }
@@ -183,8 +186,8 @@ function render() {
         ? `<span class="badge">✓ ברשימה</span>`
         : `<button class="add" type="button" data-i="${all.indexOf(c)}">➕ הוסיפי</button>`}</div>
       <div class="avatar">${esc(c.name.charAt(0).toUpperCase())}<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host(c.url))}&sz=64" alt="" loading="lazy" onerror="this.remove()"></div>
-      <div class="name">${esc(c.name)}</div>
-      <div class="he">${esc(c.he)}</div>
+      <div class="name" title="${esc(c.name)}">${esc(c.name)}</div>
+      <div class="he" title="${esc(c.he)}">${esc(c.he)}</div>
       <div class="meta">📍 ${esc(c.city || "לא ידוע")}</div>
       <div class="tags">
         <span class="tag">${esc(c.cat)}</span>

@@ -38,6 +38,22 @@ def scan_all():
         return list(pool.map(scan_one, companies))
 
 
+def find_in_israel_list(name):
+    """מחפש חברה ברשימת "חברות בישראל" לפי שם בעברית או באנגלית. קודם התאמה מלאה, ואחר כך חלקית."""
+    with open(os.path.join(HERE, "israel_companies.json"), encoding="utf-8") as f:
+        companies = json.load(f)
+    term = name.strip().lower()
+    if not term:
+        return None
+    for c in companies:
+        if term in (c["name"].lower(), c.get("he", "").lower()):
+            return c
+    for c in companies:   # למשל "Elbit" מוצא את "Elbit Systems", ו"אלביט" מוצא את "אלביט מערכות"
+        if term in c["name"].lower() or term in c.get("he", "").lower():
+            return c
+    return None
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, status, body, content_type="application/json; charset=utf-8"):
         data = body if isinstance(body, bytes) else json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -83,6 +99,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, {"error": "צריך שם או קישור"})
             if url and not url.startswith("http"):
                 url = "https://" + url
+            if not url:
+                # קודם מחפשים ברשימת "חברות בישראל", בעברית ובאנגלית. רק אם לא נמצא, מנחשים.
+                known = find_in_israel_list(name)
+                if known:
+                    url = known["url"]
+                    he_name = he_name or known.get("he", "")
             if not url:
                 url = finder.url_from_name(name)
                 if not url:
