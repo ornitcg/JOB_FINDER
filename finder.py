@@ -267,7 +267,73 @@ def jobs_from_ats(kind, slug):
         return [j for j in jobs if j["url"]]
     if kind == "workday":
         return workday_jobs(slug)
+    if kind == "amazon":
+        return amazon_jobs()
+    if kind == "microsoft":
+        return microsoft_jobs()
+    if kind == "apple":
+        return apple_jobs()
     return []
+
+
+# ---------- אתרי משרות של חברות גדולות ----------
+
+def amazon_jobs(max_jobs=400):
+    """משרות אמזון בישראל, מאתר amazon.jobs."""
+    jobs, offset = [], 0
+    while offset < max_jobs:
+        data = fetch_json("https://www.amazon.jobs/en/search.json?loc_query=Israel&country=ISR"
+                          f"&result_limit=100&offset={offset}")
+        page = data.get("jobs") or []
+        for j in page:
+            jobs.append({"title": j.get("title", ""),
+                         "location": j.get("normalized_location") or j.get("location") or "",
+                         "url": "https://www.amazon.jobs" + j.get("job_path", "")})
+        offset += 100
+        if len(page) < 100 or offset >= (data.get("hits") or 0):
+            break
+        time.sleep(1)
+    return jobs
+
+
+def microsoft_jobs(max_jobs=300):
+    """משרות מיקרוסופט בישראל, מאתר apply.careers.microsoft.com."""
+    jobs, start = [], 0
+    while start < max_jobs:
+        data = fetch_json("https://apply.careers.microsoft.com/api/pcsx/search?domain=microsoft.com"
+                          f"&query=&location=Israel&start={start}")["data"]
+        page = data.get("positions") or []
+        for p in page:
+            jobs.append({"title": p.get("name", ""),
+                         "location": "; ".join(p.get("locations") or []),
+                         "url": "https://apply.careers.microsoft.com" + p.get("positionUrl", "")})
+        start += len(page)
+        if not page or start >= (data.get("count") or 0):
+            break
+        time.sleep(1)
+    return jobs
+
+
+def apple_jobs(max_pages=10):
+    """משרות אפל בישראל. המשרות כתובות בתוך העמוד עצמו, 20 בכל עמוד."""
+    jobs = []
+    for page_no in range(1, max_pages + 1):
+        _, html = fetch(f"https://jobs.apple.com/en-il/search?location=israel-ISR&page={page_no}")
+        m = re.search(r"__staticRouterHydrationData\s*=\s*JSON\.parse\((\".*?\")\);", html, re.S)
+        if not m:
+            break
+        search = json.loads(json.loads(m.group(1)))["loaderData"]["search"]
+        page = search.get("searchResults") or []
+        for p in page:
+            cities = [loc.get("name", "") for loc in p.get("locations") or []]
+            jobs.append({"title": p.get("postingTitle", ""),
+                         "location": ", ".join(cities + ["Israel"]),
+                         "url": f"https://jobs.apple.com/en-il/details/{p.get('positionId')}/"
+                                f"{p.get('transformedPostingTitle', '')}"})
+        if len(page) < 20 or len(jobs) >= (search.get("totalRecords") or 0):
+            break
+        time.sleep(1)
+    return jobs
 
 
 def post_json_with_curl(url, payload):
@@ -359,12 +425,24 @@ def jobs_from_source(source):
     return jobs_from_ats(source["kind"], source["slug"])
 
 
-def known_workday(url):
-    """אם החברה בטבלת Workday, מחזיר את הכתובת שלה שם."""
+# חברות גדולות עם אתר משרות משלהן: האתר של החברה -> סוג הקורא
+OWN_JOB_SITES = {"amazon.com": "amazon", "amazon.jobs": "amazon",
+                 "microsoft.com": "microsoft", "apple.com": "apple"}
+
+
+def known_source(url):
+    """אם אנחנו כבר יודעים איפה המשרות של החברה (טבלת Workday, או אתר משרות משלה), מחזיר את המקום."""
     host = urlparse(url if url.startswith("http") else "https://" + url).netloc.lower()
+
+    def matches(domain):
+        return host == domain or host.endswith("." + domain)
+
+    for domain, kind in OWN_JOB_SITES.items():
+        if matches(domain):
+            return {"kind": kind, "slug": ""}
     for domain, slug in WORKDAY_SITES.items():
-        if host == domain or host.endswith("." + domain):
-            return slug
+        if matches(domain):
+            return {"kind": "workday", "slug": slug}
     return None
 
 
@@ -380,12 +458,12 @@ def find_jobs(company):
         except Exception:
             pass   # המקום השמור לא עובד יותר. מחפשים מחדש.
 
-    slug = known_workday(company["url"])
-    if slug:
+    known = known_source(company["url"])
+    if known:
         try:
-            jobs = workday_jobs(slug)
+            jobs = jobs_from_source(known)
             if jobs:
-                return jobs, "נמצא דרך workday", {"kind": "workday", "slug": slug}
+                return jobs, f"נמצא דרך {known['kind']}", known
         except Exception:
             pass
 

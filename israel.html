@@ -86,7 +86,12 @@
     transition: transform .25s;
   }
   .topbar.hide { transform: translateY(-110%); }
-  header { cursor: pointer; }
+  /* השם במרכז, וכפתור "חזרה" בצד */
+  header { cursor: pointer; justify-content: center; text-align: center; position: relative; }
+  header .back { position: absolute; inset-inline-end: 24px; top: 50%; translate: 0 -50%; }
+  @media (max-width: 760px) {
+    header .back { position: static; translate: none; margin: 4px auto 0; }
+  }
   .topbar.stuck { box-shadow: 0 8px 14px -10px rgba(0,0,0,.25); }
   .to-top {
     position: fixed; bottom: 22px; left: 22px; z-index: 10;
