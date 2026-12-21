@@ -186,6 +186,7 @@
   .actions button { flex: 1 1 220px; padding: 16px; font-size: 18px; border-radius: 14px; }
   .btn-scan { background: linear-gradient(120deg, var(--pink), var(--coral)); }
   .btn-show { background: linear-gradient(120deg, var(--mint), var(--sky)); }
+  .force { flex-basis: 100%; display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; margin-top: -4px; }
 
   .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
   .chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #F3EFFA; }
@@ -288,6 +289,7 @@
   <div class="actions">
     <button class="btn-scan" id="scanBtn">🔎 חפש משרות</button>
     <button class="btn-show" id="showBtn">📋 הצג משרות</button>
+    <label class="force"><input type="checkbox" id="forceScan"> לחפש שוב גם בחברות שכבר נבדקו היום</label>
   </div>
 
   <!-- משרות -->
@@ -405,7 +407,8 @@ let view = localStorage.getItem("view") || "tiles";
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const colorIndex = name => [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length;
-const today = () => new Date().toISOString().slice(0, 10);
+// התאריך של היום לפי השעון במחשב (כמו בשרת), בצורה 2026-12-21
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
 async function api(path, options = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...options });
@@ -552,18 +555,27 @@ $("listBtn").addEventListener("click", () => { view = "list"; localStorage.setIt
 /* ---------- משרות ---------- */
 $("scanBtn").addEventListener("click", async () => {
   if (!companies.length) { alert("קודם צריך להוסיף חברות 🙂"); return; }
+  const force = $("forceScan").checked;
+  // מחפשים רק בחברות שעוד לא נבדקו היום (אלא אם המתג מסומן)
+  const toScan = force ? companies.length : companies.filter(c => c.last_scan !== today()).length;
+  if (!toScan) {
+    alert("כל החברות כבר נבדקו היום 🙂\nכדי לחפש שוב, סמני \"לחפש שוב גם בחברות שכבר נבדקו היום\".");
+    return;
+  }
   const btn = $("scanBtn");
   btn.disabled = true;
-  btn.innerHTML = `<span class="spinner"></span> מחפשת משרות ב-${companies.length} חברות...`;
+  btn.innerHTML = `<span class="spinner"></span> מחפשת משרות ב-${toScan} חברות...`;
   try {
-    const results = await api("/api/scan", { method: "POST" });
+    const { results, skipped } = await api("/api/scan", { method: "POST", body: JSON.stringify({ force }) });
     const totalNew = results.reduce((a, r) => a + r.new, 0);
     $("summary").innerHTML =
       `<span class="chip">🎉 <b>${totalNew}</b> משרות חדשות היום</span>` +
+      (skipped ? `<span class="chip">⏭️ דילגתי על <b>${skipped}</b> חברות שכבר נבדקו היום</span>` : "") +
       results.map(r => r.found
         ? `<span class="chip" title="${esc(r.message)}">${esc(r.company)}: <b>${r.found}</b>${r.new ? ` (${r.new} חדשות)` : ""}</span>`
         : `<span class="chip bad" title="${esc(r.message)}">${esc(r.company)}: ${esc(r.message)}</span>`
       ).join("");
+    await loadCompanies();   // כדי לדעת אילו חברות כבר נבדקו היום
     await showJobs();
   } catch (err) {
     alert(err.message);
@@ -574,6 +586,10 @@ $("scanBtn").addEventListener("click", async () => {
 });
 
 $("showBtn").addEventListener("click", showJobs);
+
+// המתג "לחפש שוב" נשמר בדפדפן, כדי שבזמן הפיתוח אפשר להשאיר אותו מסומן
+$("forceScan").checked = localStorage.getItem("forceScan") === "1";
+$("forceScan").addEventListener("change", () => localStorage.setItem("forceScan", $("forceScan").checked ? "1" : "0"));
 
 async function showJobs() {
   jobs = await api("/api/jobs");

@@ -2,6 +2,7 @@
 השרת הקטן שמחבר בין הדף שרואים בדפדפן לבין שאר התוכנית.
 הפעלה:   python server.py          ואז לפתוח http://localhost:8765
 חיפוש בלבד (למשל להרצה יומית):   python server.py --scan
+  (מדלג על חברות שכבר נבדקו היום. כדי לחפש שוב בכולן:   python server.py --scan --force)
 """
 import datetime
 import json
@@ -20,10 +21,12 @@ PORT = 8765
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def scan_all():
-    """עובר על כל החברות, מחפש משרות ושומר. מחזיר סיכום לכל חברה."""
+def scan_all(force=False):
+    """מחפש משרות ושומר. מדלג על חברות שכבר חיפשנו בהן היום, אלא אם force=True.
+    מחזיר {"results": סיכום לכל חברה שחיפשנו בה, "skipped": כמה חברות דילגנו}."""
     today = datetime.date.today().isoformat()
-    companies = storage.get_companies()
+    all_companies = storage.get_companies()
+    companies = [c for c in all_companies if force or c.get("last_scan") != today]
 
     def scan_one(company):
         jobs, message, source = finder.find_jobs(company)
@@ -31,11 +34,13 @@ def scan_all():
             storage.set_company_source(company["name"], source)
         jobs = [j for j in jobs if finder.in_my_area(j.get("location"))]
         new_count = storage.save_company_jobs(company["name"], jobs, today)
+        storage.mark_scanned(company["name"], today)
         return {"company": company["name"], "found": len(jobs),
                 "new": new_count, "message": message}
 
     with ThreadPoolExecutor(max_workers=6) as pool:
-        return list(pool.map(scan_one, companies))
+        results = list(pool.map(scan_one, companies))
+    return {"results": results, "skipped": len(all_companies) - len(companies)}
 
 
 def find_in_israel_list(name):
@@ -126,7 +131,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(400, {"error": error})
             self._send(200, {"ok": True})
         elif path == "/api/scan":
-            self._send(200, scan_all())
+            self._send(200, scan_all(force=bool(self._body().get("force"))))
         else:
             self._send(404, {"error": "לא נמצא"})
 
@@ -144,8 +149,11 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     if "--scan" in sys.argv:
-        for row in scan_all():
+        summary = scan_all(force="--force" in sys.argv)
+        for row in summary["results"]:
             print(f"{row['company']}: {row['found']} משרות, {row['new']} חדשות ({row['message']})")
+        if summary["skipped"]:
+            print(f"דילגתי על {summary['skipped']} חברות שכבר נבדקו היום (להוסיף --force כדי לחפש שוב)")
         sys.exit()
     # אם התוכנית כבר פועלת, לא פותחים עותק נוסף. רק פותחים את הדפדפן.
     try:

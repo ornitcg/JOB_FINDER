@@ -68,6 +68,17 @@ def update_company(name, new_name, he_name):
         return None
 
 
+def mark_scanned(name, day):
+    """שומר באיזה יום חיפשנו לאחרונה משרות בחברה."""
+    with _lock:
+        companies = _read(COMPANIES_FILE)
+        for c in companies:
+            if c["name"] == name:
+                c["last_scan"] = day
+                _write(COMPANIES_FILE, companies)
+                return
+
+
 def set_company_source(name, source):
     """שומר איפה נמצאו המשרות של החברה, כדי שבחיפוש הבא ננסה קודם שם."""
     with _lock:
