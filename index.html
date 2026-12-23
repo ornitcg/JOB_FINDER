@@ -147,6 +147,17 @@
   .company:hover .tools { opacity: 1; }
   .company .tools button { background: transparent; color: var(--muted); padding: 2px 6px; font-size: 16px; }
   .company .del { font-size: 18px; }
+  /* אריחים מינימליים: לוגו קטן ושם, בשורה אחת. הכתובת מופיעה כשמעבירים את העכבר */
+  .companies.tiles { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 6px; }
+  .tiles .company { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; }
+  .tiles .avatar { width: 24px; height: 24px; margin: 0; border-radius: 6px; font-size: 12px; flex: none; }
+  .tiles .avatar img { padding: 3px; }
+  .tiles .company .name { font-size: 14px; }
+  .tiles .company .he { font-size: 13px; }
+  .tiles .company .host { display: none; }
+  .tiles .company .tools { top: 50%; translate: 0 -50%; left: 4px; background: var(--tint); border-radius: 6px; }
+  .tiles .company .tools button { padding: 0 4px; font-size: 13px; }
+  .tiles .company .del { font-size: 15px; }
   .list .company { display: flex; align-items: center; gap: 14px; padding: 10px 14px; }
   .list .avatar { margin: 0; width: 36px; height: 36px; font-size: 16px; }
   .list .company .tools { position: static; margin-inline-start: auto; opacity: .6; }
@@ -187,6 +198,32 @@
   .btn-scan { background: linear-gradient(120deg, var(--pink), var(--coral)); }
   .btn-show { background: linear-gradient(120deg, var(--mint), var(--sky)); }
   .force { flex-basis: 100%; display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; margin-top: -4px; }
+
+  /* ---------- משרות לפי חברה: אריחים עם נוכחות ---------- */
+  .jc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  .jc {
+    position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 22px 14px 16px; border-radius: 18px; text-decoration: none; color: var(--ink);
+    background: linear-gradient(160deg, #fff 40%, var(--tint));
+    border: 2px solid var(--accent);
+    box-shadow: 0 6px 16px -8px rgba(0,0,0,.18);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .jc:hover { transform: translateY(-4px); box-shadow: 0 14px 24px -10px rgba(0,0,0,.28); }
+  .jc-logo {
+    position: relative; overflow: hidden; width: 64px; height: 64px; border-radius: 16px;
+    background: var(--accent); color: #fff; font-size: 28px; font-weight: 700;
+    display: grid; place-items: center; box-shadow: 0 4px 10px -4px rgba(0,0,0,.25);
+  }
+  .jc-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 8px; background: #fff; }
+  .jc-name { margin-top: 10px; font-weight: 700; font-size: 18px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jc-he { font-size: 14px; color: var(--muted); min-height: 1.5em; }
+  .jc-count { margin-top: 6px; font-size: 40px; font-weight: 700; line-height: 1; color: var(--accent); }
+  .jc-label { font-size: 13px; color: var(--muted); }
+  .jc-new {
+    position: absolute; top: 10px; left: 10px; background: var(--amber); color: var(--ink);
+    font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
+  }
 
   .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
   .chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #F3EFFA; }
@@ -291,6 +328,12 @@
     <button class="btn-show" id="showBtn">📋 הצג משרות</button>
     <label class="force"><input type="checkbox" id="forceScan"> לחפש שוב גם בחברות שכבר נבדקו היום</label>
   </div>
+
+  <!-- משרות לפי חברה -->
+  <section id="byCompany" hidden>
+    <h2><span class="dot" style="background:var(--amber)"></span>משרות לפי חברה <span class="count" id="byCompanyCount"></span></h2>
+    <div class="jc-grid" id="jcGrid"></div>
+  </section>
 
   <!-- משרות -->
   <section id="jobsSection" hidden>
@@ -435,6 +478,7 @@ setInterval(nextQuote, 30000);
 async function loadCompanies() {
   companies = await api("/api/companies");
   renderCompanies();
+  renderByCompany();   // הלוגו והשם בעברית מגיעים מרשימת החברות
 }
 
 function renderCompanies() {
@@ -460,7 +504,7 @@ function renderCompanies() {
   box.innerHTML = shown.map(c => {
     const i = colorIndex(c.name);
     const host = c.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
-    return `<a class="company" href="${esc(c.url)}" target="_blank" rel="noopener" style="--accent:var(${COLORS[i]});--tint:${TINTS[i]}">
+    return `<a class="company" href="${esc(c.url)}" target="_blank" rel="noopener" title="${esc(host)}" style="--accent:var(${COLORS[i]});--tint:${TINTS[i]}">
       <div class="avatar">${esc(c.name.charAt(0).toUpperCase())}${logo(c.url)}</div>
       <div class="text"><div class="name" title="${esc(c.name)}${c.he_name ? " · " + esc(c.he_name) : ""}">${esc(c.name)}${c.he_name ? ` <span class="he">· ${esc(c.he_name)}</span>` : ""}</div>
       <div class="host" dir="ltr" title="${esc(host)}">${esc(host)}</div></div>
@@ -591,8 +635,40 @@ $("showBtn").addEventListener("click", showJobs);
 $("forceScan").checked = localStorage.getItem("forceScan") === "1";
 $("forceScan").addEventListener("change", () => localStorage.setItem("forceScan", $("forceScan").checked ? "1" : "0"));
 
-async function showJobs() {
+/* ---------- משרות לפי חברה ---------- */
+// אריח גדול לכל חברה שנמצאו בה משרות. לחיצה פותחת דף עם כל המשרות של החברה.
+function renderByCompany() {
+  const t = today();
+  const groups = {};
+  for (const j of jobs) {
+    const g = groups[j.company] ||= { name: j.company, total: 0, fresh: 0 };
+    g.total++;
+    if (j.first_seen === t) g.fresh++;
+  }
+  const list = Object.values(groups).sort((a, b) => b.fresh - a.fresh || b.total - a.total || a.name.localeCompare(b.name));
+  $("byCompany").hidden = !list.length;
+  $("byCompanyCount").textContent = list.length ? `(${list.length})` : "";
+  $("jcGrid").innerHTML = list.map(g => {
+    const c = companies.find(c => c.name === g.name) || {};
+    const i = colorIndex(g.name);
+    return `<a class="jc" href="/company?name=${encodeURIComponent(g.name)}" style="--accent:var(${COLORS[i]});--tint:${TINTS[i]}">
+      ${g.fresh ? `<span class="jc-new">${g.fresh} חדשות</span>` : ""}
+      <div class="jc-logo">${esc(g.name.charAt(0).toUpperCase())}${c.url ? logo(c.url) : ""}</div>
+      <div class="jc-name" title="${esc(g.name)}">${esc(g.name)}</div>
+      <div class="jc-he">${esc(c.he_name || "")}</div>
+      <div class="jc-count">${g.total}</div>
+      <div class="jc-label">${g.total === 1 ? "משרה" : "משרות"} באזור שלך</div>
+    </a>`;
+  }).join("");
+}
+
+async function loadJobs() {
   jobs = await api("/api/jobs");
+  renderByCompany();
+}
+
+async function showJobs() {
+  await loadJobs();
   const sel = $("fCompany");
   const current = sel.value;
   const names = [...new Set(jobs.map(j => j.company))].sort();
@@ -656,7 +732,7 @@ addEventListener("scroll", () => {
   lastY = y;
 }, { passive: true });
 
-loadCompanies();
+loadCompanies().then(loadJobs);
 </script>
 </body>
 </html>

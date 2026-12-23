@@ -80,6 +80,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path in ("/israel", "/israel.html"):
             with open(os.path.join(HERE, "israel.html"), "rb") as f:
                 self._send(200, f.read(), "text/html; charset=utf-8")
+        elif path in ("/company", "/company.html"):
+            with open(os.path.join(HERE, "company.html"), "rb") as f:
+                self._send(200, f.read(), "text/html; charset=utf-8")
         elif path == "/api/israel-companies":
             with open(os.path.join(HERE, "israel_companies.json"), encoding="utf-8") as f:
                 data = json.load(f)

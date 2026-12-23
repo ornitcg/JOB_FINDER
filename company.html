@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>משרות בחברה - צייד המשרות</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237c3aed'/%3E%3Cstop offset='1' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Crect x='12' y='22' width='30' height='22' rx='4' fill='white'/%3E%3Cpath d='M21 22v-4a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v4' stroke='white' stroke-width='3' fill='none'/%3E%3Ccircle cx='42' cy='40' r='9' fill='%237c3aed' stroke='white' stroke-width='4'/%3E%3Cpath d='M48 46l7 7' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFFBF5; --card: #FFFFFF; --ink: #2B2D42; --muted: #6C6F86; --line: #EFE8DD;
+    --coral: #FF6B6B; --amber: #FFB547; --mint: #2EC4B6; --sky: #4D96FF; --violet: #9B5DE5; --pink: #F15BB5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Rubik", "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  /* ---------- כותרת החברה ---------- */
+  header {
+    position: relative; display: flex; flex-direction: column; align-items: center; text-align: center;
+    padding: 26px 24px 22px; border-radius: 22px; color: #fff;
+    background: linear-gradient(120deg, var(--accent, var(--violet)), var(--sky));
+  }
+  .logo {
+    position: relative; overflow: hidden; width: 76px; height: 76px; border-radius: 18px;
+    background: rgba(255,255,255,.25); font-size: 32px; font-weight: 700;
+    display: grid; place-items: center; box-shadow: 0 6px 16px -6px rgba(0,0,0,.3);
+  }
+  .logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 10px; background: #fff; }
+  header h1 { margin: 10px 0 0; font-size: 30px; }
+  header .he { opacity: .9; }
+  header .site { color: #fff; opacity: .9; font-size: 14px; margin-top: 4px; }
+  .back {
+    position: absolute; top: 16px; inset-inline-end: 16px; color: #fff; text-decoration: none; font-weight: 500;
+    background: rgba(255,255,255,.2); padding: 6px 14px; border-radius: 10px;
+  }
+  .back:hover { background: rgba(255,255,255,.3); }
+
+  /* ---------- מספרים וחיפוש ---------- */
+  .stats { display: flex; justify-content: center; gap: 12px; margin: 18px 0; flex-wrap: wrap; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 20px; text-align: center; }
+  .stat b { display: block; font-size: 28px; line-height: 1.1; color: var(--accent, var(--violet)); }
+  .stat span { font-size: 13px; color: var(--muted); }
+
+  .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .tools input[type=text] {
+    flex: 1 1 240px; font: inherit; padding: 10px 14px; border-radius: 10px;
+    border: 1.5px solid var(--line); background: #fff; color: var(--ink);
+  }
+  .tools input:focus { outline: none; border-color: var(--sky); }
+  .tools label { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+
+  /* ---------- רשימת המשרות ---------- */
+  .jobs { display: flex; flex-direction: column; gap: 10px; }
+  .job {
+    display: block; background: var(--card); border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 14px 18px; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s;
+  }
+  .job:hover { border-color: var(--accent, var(--violet)); transform: translateX(-3px); }
+  .job .title { font-weight: 700; font-size: 17px; }
+  .job .meta { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .new { background: var(--amber); color: var(--ink); font-size: 12px; padding: 1px 8px; border-radius: 999px; margin-inline-start: 8px; font-weight: 700; vertical-align: 2px; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header id="header">
+    <a class="back" href="/">→ חזרה</a>
+    <div class="logo" id="logo"></div>
+    <h1 id="name"></h1>
+    <div class="he" id="he"></div>
+    <a class="site" id="site" target="_blank" rel="noopener" dir="ltr"></a>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="total">0</b><span>משרות באזור שלך</span></div>
+    <div class="stat"><b id="fresh">0</b><span>חדשות היום</span></div>
+  </div>
+
+  <div class="tools">
+    <input type="text" id="search" placeholder="🔍 חפשי משרה, למשל DevOps או Tel Aviv">
+    <label><input type="checkbox" id="onlyNew"> רק חדשות</label>
+  </div>
+
+  <div class="jobs" id="jobs"></div>
+
+</div>
+
+<script>
+const COLORS = ["--coral", "--amber", "--mint", "--sky", "--violet", "--pink"];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const colorIndex = name => [...name].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length;
+// התאריך של היום לפי השעון במחשב, בצורה 2026-12-21
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const niceDate = s => s ? s.split("-").reverse().join("/") : "";
+
+const companyName = new URLSearchParams(location.search).get("name") || "";
+let jobs = [];
+
+async function api(path) {
+  const res = await fetch(path);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "משהו השתבש");
+  return data;
+}
+
+function render() {
+  const term = $("search").value.trim().toLowerCase();
+  const onlyNew = $("onlyNew").checked;
+  const t = today();
+  const shown = jobs.filter(j =>
+    (!term || j.title.toLowerCase().includes(term) || (j.location || "").toLowerCase().includes(term)) &&
+    (!onlyNew || j.first_seen === t));
+
+  if (!jobs.length) {
+    $("jobs").innerHTML = `<div class="empty">עוד אין משרות לחברה הזאת 🌱</div>`;
+    return;
+  }
+  if (!shown.length) {
+    $("jobs").innerHTML = `<div class="empty">אין משרות שמתאימות לחיפוש. נסי מילה אחרת 🌱</div>`;
+    return;
+  }
+  $("jobs").innerHTML = shown.map(j => `
+    <a class="job" href="${esc(j.url)}" target="_blank" rel="noopener">
+      <div class="title">${esc(j.title)}${j.first_seen === t ? '<span class="new">חדש</span>' : ""}</div>
+      <div class="meta">
+        <span>📍 ${esc(j.location) || "לא צוין"}</span>
+        <span>🗓️ נמצאה ב-${esc(niceDate(j.first_seen))}</span>
+      </div>
+    </a>`).join("");
+}
+
+$("search").addEventListener("input", render);
+$("onlyNew").addEventListener("change", render);
+
+(async () => {
+  document.title = `${companyName} - צייד המשרות`;
+  document.documentElement.style.setProperty("--accent", `var(${COLORS[colorIndex(companyName || "x")]})`);
+  $("name").textContent = companyName;
+  $("logo").textContent = companyName.charAt(0).toUpperCase();
+  try {
+    const [companies, allJobs] = await Promise.all([api("/api/companies"), api("/api/jobs")]);
+    const c = companies.find(c => c.name === companyName);
+    if (c) {
+      $("he").textContent = c.he_name || "";
+      $("site").href = c.url;
+      $("site").textContent = c.url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+      try {
+        const host = new URL(c.url).hostname;
+        $("logo").insertAdjacentHTML("beforeend",
+          `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128" alt="" onerror="this.remove()">`);
+      } catch {}
+    }
+    const t = today();
+    jobs = allJobs.filter(j => j.company === companyName)
+      .sort((a, b) => b.first_seen.localeCompare(a.first_seen) || a.title.localeCompare(b.title));
+    $("total").textContent = jobs.length;
+    $("fresh").textContent = jobs.filter(j => j.first_seen === t).length;
+    render();
+  } catch (err) {
+    $("jobs").innerHTML = `<div class="empty">לא הצלחתי לטעון את המשרות 😕<br>${esc(err.message)}<br>אולי צריך להפעיל מחדש את התוכנית (start.bat).</div>`;
+  }
+})();
+</script>
+</body>
+</html>
