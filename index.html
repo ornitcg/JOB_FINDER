@@ -172,7 +172,20 @@
     background: var(--bg); padding: 10px 0 1px; margin-top: -10px;
     transition: transform .25s;
   }
-  .topbar section { margin: 14px 0 12px; }
+  .topbar section { margin: 8px 0 6px; }
+
+  /* ---------- חלק עליון רזה: כותרת נמוכה, והוספת חברה בשורה אחת ---------- */
+  header { padding: 8px 18px; gap: 12px; border-radius: 16px; }
+  header svg { width: 34px; height: 34px; }
+  header h1 { font-size: 22px; line-height: 1.2; }
+  header p { font-size: 13px; margin: 0; }
+  .add-section { padding: 8px 12px; }
+  .add-row { align-items: center; gap: 8px; }
+  .add-row input { flex: 1 1 140px; padding: 6px 10px; }
+  .add-row button { padding: 6px 14px; }
+  .add-title { display: flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
+  .add-section .msg { margin-top: 4px; min-height: 0; font-size: 14px; }
+  .add-section .msg:empty { display: none; }
   body.bar-hidden .topbar { transform: translateY(-110%); }
   header { cursor: pointer; justify-content: center; text-align: center; }
   body.stuck .topbar { box-shadow: 0 8px 14px -10px rgba(0,0,0,.25); }
@@ -248,7 +261,7 @@
 
   @media (max-width: 700px) {
     .filters { grid-template-columns: 1fr; }
-    header h1 { font-size: 24px; }
+    header h1 { font-size: 20px; }
     .note:nth-child(n+2) { display: none; }
   }
 </style>
@@ -274,15 +287,14 @@
   </header>
 
   <!-- הוספת חברה -->
-  <section>
-    <h2><span class="dot" style="background:var(--coral)"></span>הוספת חברה</h2>
-    <form class="add-row" id="addForm">
+  <section class="add-section">
+    <form class="add-row" id="addForm" title="מספיק למלא שם או קישור. את השני התוכנית תשלים לבד.">
+      <span class="add-title"><span class="dot" style="background:var(--coral)"></span>הוספת חברה</span>
       <input type="text" id="nameInput" placeholder="שם החברה, למשל Wix">
       <input type="text" id="urlInput" placeholder="קישור לאתר, למשל wix.com" dir="ltr">
-      <input type="text" id="heInput" placeholder="שם בעברית (לא חובה), למשל ויקס">
+      <input type="text" id="heInput" placeholder="שם בעברית (לא חובה)">
       <button class="btn-add" id="addBtn" type="submit">הוסיפי ✚</button>
     </form>
-    <p class="hint">מספיק למלא שם או קישור. את השני התוכנית תשלים לבד.</p>
     <div class="msg" id="addMsg"></div>
   </section>
   </div>
