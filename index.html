@@ -344,20 +344,8 @@
   <!-- משרות לפי חברה -->
   <section id="byCompany" hidden>
     <h2><span class="dot" style="background:var(--amber)"></span>משרות לפי חברה <span class="count" id="byCompanyCount"></span></h2>
-    <div class="jc-grid" id="jcGrid"></div>
-  </section>
-
-  <!-- משרות -->
-  <section id="jobsSection" hidden>
-    <h2><span class="dot" style="background:var(--mint)"></span>משרות <span class="count" id="jobsCount"></span></h2>
     <div class="summary" id="summary"></div>
-    <div class="filters">
-      <input type="text" id="fText" placeholder="סינון לפי שם משרה, למשל DevOps">
-      <select id="fCompany"><option value="">כל החברות</option></select>
-      <input type="text" id="fLoc" placeholder="מיקום, למשל Tel Aviv">
-      <label><input type="checkbox" id="fNew"> רק חדשות</label>
-    </div>
-    <div id="jobs"></div>
+    <div class="jc-grid" id="jcGrid"></div>
   </section>
 
 </div>
@@ -679,56 +667,15 @@ async function loadJobs() {
   renderByCompany();
 }
 
+// "הצג משרות": טוען מחדש וגולל לאריחי החברות
 async function showJobs() {
   await loadJobs();
-  const sel = $("fCompany");
-  const current = sel.value;
-  const names = [...new Set(jobs.map(j => j.company))].sort();
-  sel.innerHTML = `<option value="">כל החברות</option>` + names.map(n => `<option>${esc(n)}</option>`).join("");
-  sel.value = names.includes(current) ? current : "";
-  $("jobsSection").hidden = false;
-  renderJobs();
-  $("jobsSection").scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function renderJobs() {
-  const text = $("fText").value.trim().toLowerCase();
-  const comp = $("fCompany").value;
-  const loc = $("fLoc").value.trim().toLowerCase();
-  const onlyNew = $("fNew").checked;
-  const t = today();
-
-  const shown = jobs.filter(j =>
-    (!text || j.title.toLowerCase().includes(text)) &&
-    (!comp || j.company === comp) &&
-    (!loc || (j.location || "").toLowerCase().includes(loc)) &&
-    (!onlyNew || j.first_seen === t)
-  ).sort((a, b) => b.first_seen.localeCompare(a.first_seen) || a.company.localeCompare(b.company));
-
-  $("jobsCount").textContent = `(${shown.length} מתוך ${jobs.length})`;
-
   if (!jobs.length) {
-    $("jobs").innerHTML = emptyState("עוד אין משרות. לחצי על \"חפש משרות\" כדי להתחיל!");
-    return;
+    $("byCompany").hidden = false;
+    $("jcGrid").innerHTML = emptyState("עוד אין משרות. לחצי על \"חפש משרות\" כדי להתחיל!");
   }
-  if (!shown.length) {
-    $("jobs").innerHTML = emptyState("אין משרות שמתאימות לסינון. נסי מילה אחרת 🌱");
-    return;
-  }
-  $("jobs").innerHTML = `<table>
-    <thead><tr><th>חברה</th><th>מיקום</th><th>משרה</th></tr></thead>
-    <tbody>${shown.map(j => {
-      const i = colorIndex(j.company);
-      return `<tr>
-        <td><span class="tag" style="background:var(${COLORS[i]})">${esc(j.company)}</span></td>
-        <td class="loc">${esc(j.location) || "לא צוין"}</td>
-        <td><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a>${j.first_seen === t ? '<span class="new">חדש</span>' : ""}</td>
-      </tr>`;
-    }).join("")}</tbody></table>`;
+  $("byCompany").scrollIntoView({ behavior: "smooth", block: "start" });
 }
-
-["fText", "fLoc"].forEach(id => $(id).addEventListener("input", renderJobs));
-["fCompany", "fNew"].forEach(id => $(id).addEventListener("change", renderJobs));
 
 /* ---------- גלילה: למטה -> הכותרת והוספת חברה נעלמות, למעלה -> מופיעות מיד ---------- */
 // לחיצה על הכותרת גוללת את הדף להתחלה
