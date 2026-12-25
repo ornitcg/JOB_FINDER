@@ -10,7 +10,7 @@ import subprocess
 import time
 import urllib.request
 from html.parser import HTMLParser
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -383,6 +383,54 @@ def workday_jobs(slug, max_jobs=400):
 JOB_LINK = re.compile(r"/(jobs?|positions?|careers?|openings?|vacanc\w*|roles?|apply|משרה|משרות)/[^/?#]+", re.I)
 
 
+# בכתובת של משרה אמיתית יש בדרך כלל מספר מזהה (1008758) או קוד כמו 56.371
+HAS_ID = re.compile(r"\d{3,}|\b[0-9A-F]{2}\.[0-9A-F]{3}\b", re.I)
+# מילים שמופיעות בשם של משרה. בלי מספר מזהה, הקישור נשמר רק אם יש בשם אחת מהן.
+JOB_TITLE = re.compile(
+    r"\b(engineers?|developers?|programmers?|managers?|lead|leader|architects?|designers?|analysts?|"
+    r"specialists?|researchers?|scientists?|consultants?|directors?|vp|head of|intern|internship|"
+    r"administrator|admin|devops|devsecops|sre|qa|tester|technician|coordinator|officer|counsel|"
+    r"accountant|controller|recruiter|writer|expert|student|cto|ciso|cfo|executive|partner|"
+    r"operator|supervisor|representative|assistant)\b"
+    r"|מפתח|מהנדס|מנהל|ראש צוות|אנליסט|מומחה|רכז|מתכנת|בודק|ארכיטקט|יועץ|יועצת|חוקר|"
+    r"טכנאי|סטודנט|מעצב|איש|אשת|נציג",
+    re.I)
+# קישורים של תפריט, שאף פעם לא משרות
+NAV_TITLES = {"press", "blog", "faq", "faqs", "about", "about us", "contact", "contact us", "home",
+              "menu", "locations", "benefits", "teams", "students", "culture", "life at"}
+FILE_LINK = re.compile(r"\.(pdf|mp4|mov|jpe?g|png|gif|svg|zip|docx?)$", re.I)
+# שמות שלא אומרים כלום. במקומם ננסה לקחת את שם המשרה מהכתובת.
+VAGUE_TITLES = {"apply", "apply now", "read more", "learn more", "more", "details", "view job",
+                "למשרה", "לפרטים", "הגש מועמדות", "הגישו מועמדות", "קרא עוד", "קראו עוד"}
+
+
+def _clean_title(text):
+    """מנקה שם משרה: מוריד "קישור לעמוד המשרה:" ושם שחוזר פעמיים."""
+    text = re.sub(r"^קישור לעמוד המשרה:\s*", "", text).strip()
+    half = len(text) // 2
+    if len(text) % 2 == 1 and text[:half] == text[half + 1:]:
+        text = text[:half]            # "devops devops" -> "devops"
+    return text
+
+
+def _title_from_url(path):
+    """לוקח שם משרה מהכתובת, למשל /hr/61.F6D/human-resources-manager/all -> Human Resources Manager"""
+    for part in reversed([p for p in path.split("/") if p]):
+        if "-" in part and not re.search(r"\d", part):
+            return part.replace("-", " ").title()
+    return ""
+
+
+def is_job_link(title, url):
+    """האם הקישור נראה כמו משרה, ולא כמו קישור בתפריט?"""
+    p = urlparse(url)
+    if FILE_LINK.search(p.path) or title.lower() in NAV_TITLES:
+        return False
+    if HAS_ID.search(unquote(p.path + "?" + p.query)):
+        return True
+    return bool(JOB_TITLE.search(title))
+
+
 def generic_jobs(html, base_url):
     """מנחש אילו קישורים בעמוד הם משרות."""
     jobs, seen = [], set()
@@ -390,8 +438,13 @@ def generic_jobs(html, base_url):
         url = urljoin(base_url, href).split("#")[0]
         if url in seen or not JOB_LINK.search(urlparse(url).path):
             continue
-        if not (4 <= len(text) <= 120) or text.lower() in CAREER_WORDS:
+        text = _clean_title(text)
+        if not (2 <= len(text) <= 120) or text.lower() in CAREER_WORDS:
             continue
+        if not is_job_link(text, url):
+            continue
+        if text.lower() in VAGUE_TITLES:
+            text = _title_from_url(urlparse(url).path) or text
         seen.add(url)
         jobs.append({"title": text, "location": "", "url": url})
     return jobs
