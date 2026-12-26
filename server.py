@@ -32,7 +32,9 @@ def scan_all(force=False):
         jobs, message, source = finder.find_jobs(company)
         if source:
             storage.set_company_source(company["name"], source)
-        jobs = [j for j in jobs if finder.in_my_area(j.get("location"))]
+        # רק משרות באזור שלי, ובלי משרות שכתוב בשם שלהן מקום בחו"ל
+        jobs = [j for j in jobs if finder.in_my_area(j.get("location"))
+                and not finder.abroad_in_title(j.get("title"))]
         new_count = storage.save_company_jobs(company["name"], jobs, today)
         storage.mark_scanned(company["name"], today)
         return {"company": company["name"], "found": len(jobs),

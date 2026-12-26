@@ -68,9 +68,33 @@ def _words_re(words):
     return re.compile(r"\b(" + "|".join(re.escape(_normalize(w)) for w in words) + r")\b")
 
 
+# מקומות מחוץ לישראל. משרה שאחד מהם כתוב בשם שלה (ולא כתוב בה גם ישראל) נזרקת.
+ABROAD_WORDS = [
+    "united states", "north america", "americas", "east coast", "west coast", "mountain states",
+    "california", "texas", "new york", "nyc", "ohio", "ohio valley", "florida", "boston", "chicago",
+    "seattle", "san francisco", "austin", "denver", "atlanta", "canada", "toronto", "vancouver",
+    "mexico", "brazil", "argentina", "united kingdom", "england", "london", "ireland", "dublin",
+    "europe", "france", "paris", "germany", "berlin", "munich", "spain", "madrid", "barcelona",
+    "italy", "milan", "netherlands", "amsterdam", "portugal", "lisbon", "poland", "warsaw", "krakow",
+    "czech", "prague", "romania", "bucharest", "bulgaria", "sofia", "serbia", "belgrade", "ukraine",
+    "kyiv", "switzerland", "zurich", "sweden", "stockholm", "india", "bangalore", "bengaluru",
+    "china", "japan", "tokyo", "singapore", "australia", "sydney", "asia", "emea", "apac", "latam",
+]
+# קיצורים שבודקים רק באותיות גדולות, כדי ש-"us" (אנחנו) לא ייחשב כארה"ב
+ABROAD_UPPER_RE = re.compile(r"\b(US|USA|UK|NA)\b")
+
 _AREAS_RE = _words_re(MY_AREAS)
 _NOT_AREAS_RE = _words_re(NOT_MY_AREAS)
 _ISRAEL_RE = _words_re(ISRAEL_WORDS)
+_ABROAD_RE = _words_re(ABROAD_WORDS)
+
+
+def abroad_in_title(title):
+    """האם בשם המשרה כתוב מקום מחוץ לישראל? למשל 'Account Executive Texas'."""
+    t = _normalize(title)
+    if _ISRAEL_RE.search(t) or _AREAS_RE.search(t):
+        return False                    # כתוב גם ישראל או עיר שלי -> נשארת
+    return bool(_ABROAD_RE.search(t) or ABROAD_UPPER_RE.search(title or ""))
 
 
 def in_my_area(location):
