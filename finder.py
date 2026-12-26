@@ -253,7 +253,16 @@ WORKDAY_SITES = {
 }
 
 
+# Comeet שמוטמע באתר של החברה: בדף יש COMEET.init עם מספר חברה ומפתח ציבורי
+COMEET_UID = re.compile(r"""['"]?company-uid['"]?\s*[:=]\s*['"]([0-9A-F]{2}\.[0-9A-F]{3})['"]""", re.I)
+COMEET_TOKEN = re.compile(r"""['"]?token['"]?\s*[:=]\s*['"]([0-9A-F]{20,})['"]""", re.I)
+
+
 def detect_ats(html):
+    if "comeet" in html.lower():
+        uid, token = COMEET_UID.search(html), COMEET_TOKEN.search(html)
+        if uid and token:
+            return "comeet_api", f"{uid.group(1)}|{token.group(1)}"
     for kind, pattern in ATS_PATTERNS:
         for slug in pattern.findall(html):
             if slug.lower() not in BAD_SLUGS:
@@ -289,6 +298,8 @@ def jobs_from_ats(kind, slug):
                          "location": loc.get("name") or loc.get("city") or "",
                          "url": p.get("url_comeet_hosted_page") or p.get("url_active_page") or ""})
         return [j for j in jobs if j["url"]]
+    if kind == "comeet_api":
+        return comeet_api_jobs(slug)
     if kind == "workday":
         return workday_jobs(slug)
     if kind == "amazon":
@@ -298,6 +309,22 @@ def jobs_from_ats(kind, slug):
     if kind == "apple":
         return apple_jobs()
     return []
+
+
+def comeet_api_jobs(slug):
+    """קורא משרות מ-Comeet דרך המפתח הציבורי שבאתר החברה. slug = "מספר חברה|מפתח"."""
+    uid, token = slug.split("|", 1)
+    data = fetch_json(f"https://www.comeet.co/careers-api/2.0/company/{uid}/positions?token={token}")
+    jobs, seen = [], set()
+    for p in data:
+        url = p.get("url_active_page") or p.get("url_comeet_hosted_page") or ""
+        loc = p.get("location") or {}
+        location = loc.get("name") or loc.get("city") or ""
+        key = (url, location)          # אותה משרה יכולה להופיע בכמה מקומות
+        if url and key not in seen:
+            seen.add(key)
+            jobs.append({"title": p.get("name", ""), "location": location, "url": url})
+    return jobs
 
 
 # ---------- אתרי משרות של חברות גדולות ----------
