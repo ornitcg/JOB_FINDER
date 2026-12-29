@@ -238,6 +238,27 @@
     font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 999px;
   }
 
+  /* ---------- חברות שלא נמצאו בהן משרות: אריחונים קטנים ---------- */
+  #noJobs { margin-top: 28px; }
+  .nj-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+  .nj {
+    display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px;
+    border-radius: 14px; background: #fff; border: 1.5px dashed var(--line); color: var(--muted);
+    font: inherit; text-align: center; cursor: pointer; transition: border-color .15s, color .15s;
+  }
+  .nj:hover, .nj.open { border-color: var(--accent); color: var(--ink); }
+  .nj.open { border-style: solid; background: #FFFCF7; }
+  /* התיאור של התקלה מופיע רק אחרי לחיצה */
+  .nj-why { display: none; font-size: 12px; line-height: 1.4; color: var(--ink); }
+  .nj.open .nj-why { display: block; }
+  .nj-why a { display: inline-block; margin-top: 4px; color: var(--sky); font-weight: 500; }
+  .nj-logo {
+    position: relative; overflow: hidden; width: 34px; height: 34px; border-radius: 10px;
+    background: var(--accent); color: #fff; font-weight: 700; display: grid; place-items: center; opacity: .8;
+  }
+  .nj-logo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: 4px; background: #fff; }
+  .nj-name { font-size: 13px; font-weight: 500; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
   .summary { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
   .chip { font-size: 13px; padding: 4px 10px; border-radius: 999px; background: #F3EFFA; }
   .chip b { color: var(--violet); }
@@ -346,6 +367,12 @@
     <h2><span class="dot" style="background:var(--amber)"></span>משרות לפי חברה <span class="count" id="byCompanyCount"></span></h2>
     <div class="summary" id="summary"></div>
     <div class="jc-grid" id="jcGrid"></div>
+  </section>
+
+  <!-- חברות שלא נמצאו בהן משרות -->
+  <section id="noJobs" hidden>
+    <h2><span class="dot" style="background:var(--muted)"></span>חברות שלא נמצאו בהן משרות <span class="count" id="noJobsCount"></span></h2>
+    <div class="nj-grid" id="njGrid"></div>
   </section>
 
 </div>
@@ -479,6 +506,7 @@ async function loadCompanies() {
   companies = await api("/api/companies");
   renderCompanies();
   renderByCompany();   // הלוגו והשם בעברית מגיעים מרשימת החברות
+  renderNoJobs();
 }
 
 function renderCompanies() {
@@ -662,9 +690,39 @@ function renderByCompany() {
   }).join("");
 }
 
+// אריחון קטן לכל חברה מהרשימה שלי שאין לה משרות. לחיצה מראה מה הייתה התקלה.
+let jobsLoaded = false;
+function renderNoJobs() {
+  if (!jobsLoaded) return;   // עוד לא יודעים לאיזה חברות יש משרות
+  const withJobs = new Set(jobs.map(j => j.company));
+  const list = companies.filter(c => !withJobs.has(c.name)).sort((a, b) => a.name.localeCompare(b.name));
+  $("noJobs").hidden = !list.length;
+  $("noJobsCount").textContent = list.length ? `(${list.length})` : "";
+  $("njGrid").innerHTML = list.map(c => {
+    const i = colorIndex(c.name);
+    const why = c.last_scan ? (c.last_message || "לא נמצאו משרות") : "עוד לא חיפשתי בחברה הזאת";
+    return `<div class="nj" role="button" tabindex="0" style="--accent:var(${COLORS[i]})">
+      <div class="nj-logo">${esc(c.name.charAt(0).toUpperCase())}${logo(c.url)}</div>
+      <div class="nj-name">${esc(c.name)}</div>
+      <div class="nj-why">${esc(why)}<br><a href="${esc(c.url)}" target="_blank" rel="noopener">לאתר החברה ↗</a></div>
+    </div>`;
+  }).join("");
+}
+
+// לחיצה על אריחון פותחת או סוגרת את התיאור (לחיצה על "לאתר החברה" פותחת את האתר)
+$("njGrid").addEventListener("click", e => {
+  if (e.target.closest("a")) return;
+  e.target.closest(".nj")?.classList.toggle("open");
+});
+$("njGrid").addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.target.closest(".nj")?.classList.toggle("open"); }
+});
+
 async function loadJobs() {
   jobs = await api("/api/jobs");
+  jobsLoaded = true;
   renderByCompany();
+  renderNoJobs();
 }
 
 // "הצג משרות": טוען מחדש וגולל לאריחי החברות

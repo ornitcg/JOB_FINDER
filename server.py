@@ -36,7 +36,9 @@ def scan_all(force=False):
         jobs = [j for j in jobs if finder.in_my_area(j.get("location"))
                 and not finder.abroad_in_title(j.get("title"))]
         new_count = storage.save_company_jobs(company["name"], jobs, today)
-        storage.mark_scanned(company["name"], today)
+        if not jobs and message.startswith("נמצא"):
+            message = "נמצאו משרות, אבל אף אחת לא באזור שלך"
+        storage.mark_scanned(company["name"], today, message)
         return {"company": company["name"], "found": len(jobs),
                 "new": new_count, "message": message}
 

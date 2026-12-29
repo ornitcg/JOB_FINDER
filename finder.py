@@ -8,9 +8,10 @@ import os
 import re
 import subprocess
 import time
+import urllib.error
 import urllib.request
 from html.parser import HTMLParser
-from urllib.parse import unquote, urljoin, urlparse
+from urllib.parse import quote, unquote, urljoin, urlparse
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -20,9 +21,11 @@ HEADERS = {
 TIMEOUT = 12
 
 # מילים שמסמנות קישור לעמוד קריירה. אפשר להוסיף כאן מילים חדשות.
-CAREER_WORDS = ["קריירה", "דרושים", "משרות", "הצטרפו", "הצטרפי", "בואו לעבוד",
-                "careers", "career", "jobs", "join us", "join our team",
-                "work with us", "open positions", "we're hiring", "hiring"]
+CAREER_WORDS = ["קריירה", "דרושים", "דרושות", "משרות", "משרות פתוחות", "הצטרפו", "הצטרפי",
+                "בואו לעבוד", "בואו לעבוד איתנו", "עבודה אצלנו", "עבודה בחברה", "גיוס",
+                "careers", "career", "jobs", "join us", "join our team", "join the team",
+                "work with us", "work at", "open positions", "openings", "vacancies",
+                "we're hiring", "we are hiring", "hiring"]
 
 
 # ---------- אזורי החיפוש ----------
@@ -113,6 +116,8 @@ def in_my_area(location):
 
 def fetch(url):
     """מוריד עמוד ומחזיר (הכתובת הסופית, הטקסט)."""
+    # אותיות בעברית בכתובת (למשל /דרושים) צריך לקודד לפני השליחה
+    url = quote(url, safe=":/?#[]@!$&'()*+,;=%~")
     req = urllib.request.Request(url, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
         charset = resp.headers.get_content_charset() or "utf-8"
@@ -449,6 +454,17 @@ JOB_TITLE = re.compile(
 # קישורים של תפריט, שאף פעם לא משרות
 NAV_TITLES = {"press", "blog", "faq", "faqs", "about", "about us", "contact", "contact us", "home",
               "menu", "locations", "benefits", "teams", "students", "culture", "life at"}
+# ביטויים שמסמנים קישור של אווירה, מידע או תפריט, גם כשהם חלק משם ארוך יותר
+NAV_PHRASES = re.compile(
+    r"navigation|learn more|read more about|explore|watch|our culture|life at|how we|"
+    r"privacy|policy|cookie|benefits|talent community|job alert|faq|blog|podcast|"
+    r"diversity|inclusion|our story|our values|meet the team|meet our|choose your country|"
+    r"sign in|log in|privacy|accessibility|terms of|"
+    r"תרבות ארגונית|הסיפור שלנו|הערכים שלנו|מדיניות|פרטיות|נגישות|תנאי שימוש|כניסה|"
+    r"קראו עוד|למידע נוסף|הכירו את|בלוג|כתבות",
+    re.I)
+# כתובות של משתמשים, פרופילים ותגיות. למשל /member/123/career הוא פרופיל של משתמש, לא עמוד קריירה.
+NOT_CAREER_PATH = re.compile(r"/(member|members|user|users|profile|author|tag|tags|category|forum|community)/", re.I)
 FILE_LINK = re.compile(r"\.(pdf|mp4|mov|jpe?g|png|gif|svg|zip|docx?)$", re.I)
 # שמות שלא אומרים כלום. במקומם ננסה לקחת את שם המשרה מהכתובת.
 VAGUE_TITLES = {"apply", "apply now", "read more", "learn more", "more", "details", "view job",
@@ -475,7 +491,9 @@ def _title_from_url(path):
 def is_job_link(title, url):
     """האם הקישור נראה כמו משרה, ולא כמו קישור בתפריט?"""
     p = urlparse(url)
-    if FILE_LINK.search(p.path) or title.lower() in NAV_TITLES:
+    if FILE_LINK.search(p.path) or NOT_CAREER_PATH.search(p.path):
+        return False
+    if title.lower() in NAV_TITLES or NAV_PHRASES.search(title):
         return False
     if HAS_ID.search(unquote(p.path + "?" + p.query)):
         return True
@@ -501,10 +519,22 @@ def generic_jobs(html, base_url):
     return jobs
 
 
-CAREER_IN_URL = re.compile(r"career|jobs|קריירה|דרושים|join", re.I)
+CAREER_IN_URL = re.compile(r"career|jobs|positions|vacanc|hiring|join|work-with-us|"
+                           r"קריירה|דרושים|משרות|הצטרפו", re.I)
 OPEN_POSITIONS_WORDS = ["open positions", "all jobs", "view jobs", "see jobs", "view openings",
-                        "all positions", "משרות פתוחות", "לכל המשרות", "positions"]
-COMMON_PATHS = ["/careers", "/jobs", "/careers/", "/about/careers", "/company/careers"]
+                        "all positions", "current openings", "job openings", "see all jobs",
+                        "view all jobs", "explore jobs", "search jobs", "browse jobs",
+                        "משרות פתוחות", "לכל המשרות", "כל המשרות", "צפו במשרות", "למשרות", "positions"]
+COMMON_PATHS = ["/careers", "/jobs", "/career", "/careers/", "/about/careers", "/company/careers",
+                "/join-us", "/join", "/work-with-us", "/positions", "/open-positions",
+                "/he/careers", "/en/careers", "/דרושים", "/משרות", "/קריירה"]
+MAX_PAGES = 8      # כמה עמודים לבדוק בכל אתר לפני שמוותרים
+
+
+def _url_text(url):
+    """הכתובת בלי קידוד, כדי שמילים בעברית כמו 'דרושים' יימצאו."""
+    p = urlparse(url)
+    return unquote(p.netloc + p.path)
 
 
 def find_careers_links(html, base_url):
@@ -512,9 +542,9 @@ def find_careers_links(html, base_url):
     good, ok = [], []
     for href, text in parse(html).links:
         url = urljoin(base_url, href).split("#")[0]
-        if not url.startswith("http"):
+        if not url.startswith("http") or NOT_CAREER_PATH.search(urlparse(url).path):
             continue
-        if CAREER_IN_URL.search(urlparse(url).netloc + urlparse(url).path):
+        if CAREER_IN_URL.search(_url_text(url)):
             good.append(url)                      # המילה מופיעה בכתובת עצמה
         elif any(word in text.lower() for word in CAREER_WORDS):
             ok.append(url)                        # המילה מופיעה רק בטקסט
@@ -578,17 +608,21 @@ def _search_jobs(company):
     """מחפש את המשרות מאפס: עמוד הבית, עמודי קריירה, ומערכות גיוס מוכרות."""
     try:
         home_url, home_html = fetch(company["url"])
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403, 429, 503):
+            return [], f"האתר חוסם תוכניות אוטומטיות (שגיאה {e.code}). אפשר לבדוק בו משרות בעצמך.", None
+        return [], f"לא הצלחתי לפתוח את האתר (שגיאה {e.code})", None
     except Exception:
-        return [], "לא הצלחתי לפתוח את האתר", None
+        return [], "לא הצלחתי לפתוח את האתר. אולי הכתובת לא נכונה, או שהאתר לא עונה.", None
 
     # מי יכול להיות עמוד הקריירה? קודם קישורים מהעמוד, ואחר כך כתובות נפוצות.
-    candidates = find_careers_links(home_html, home_url)[:3]
+    candidates = find_careers_links(home_html, home_url)[:5]
     root = f"{urlparse(home_url).scheme}://{urlparse(home_url).netloc}"
     candidates += [root + p for p in COMMON_PATHS]
 
     pages = [(home_url, home_html)]
     visited = {home_url}
-    found_careers = bool(CAREER_IN_URL.search(home_url))
+    found_careers = bool(CAREER_IN_URL.search(_url_text(home_url)))
 
     def try_page(page_url, page_html):
         # 1. מערכת גיוס מוכרת (Greenhouse, Lever, Comeet, Ashby)?
@@ -601,7 +635,7 @@ def _search_jobs(company):
             except Exception:
                 pass
         # 2. קישורים שנראים כמו משרות?
-        if CAREER_IN_URL.search(page_url):
+        if CAREER_IN_URL.search(_url_text(page_url)):
             jobs = generic_jobs(page_html, page_url)
             if jobs:
                 return jobs, "נמצא בעמוד הקריירה", {"kind": "page", "url": page_url}
@@ -612,14 +646,20 @@ def _search_jobs(company):
         return result
 
     for url in candidates:
-        if url in visited or len(pages) > 4:
+        if len(pages) >= MAX_PAGES:
+            break
+        if url in visited:
             continue
         visited.add(url)
         try:
             page_url, page_html = fetch(url)
         except Exception:
             continue
-        found_careers = True
+        if page_url in visited and page_url != url:
+            continue          # הכתובת הפנתה לעמוד שכבר בדקנו (למשל לעמוד הבית)
+        visited.add(page_url)
+        if CAREER_IN_URL.search(_url_text(page_url)):
+            found_careers = True
         pages.append((page_url, page_html))
         result = try_page(page_url, page_html)
         if result:
@@ -638,8 +678,6 @@ def _search_jobs(company):
                 if result:
                     return result
                 break
-        if CAREER_IN_URL.search(page_url):
-            break   # מצאנו עמוד קריירה אמיתי, אין טעם לנסות עוד כתובות
 
     # 3. ניסיון אחרון: אולי יש לחברה לוח משרות ב-Greenhouse או Lever בשם שלה
     host_parts = urlparse(home_url).netloc.lower().removeprefix("www.").split(".")
