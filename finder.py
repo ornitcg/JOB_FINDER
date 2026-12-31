@@ -30,33 +30,25 @@ CAREER_WORDS = ["קריירה", "דרושים", "דרושות", "משרות", "�
 
 
 # ---------- אזורי החיפוש ----------
-# שומרים רק משרות באזורים האלה. אפשר להוסיף כאן ערים או כתיבים נוספים.
-MY_AREAS = [
-    # תל אביב והסביבה
-    "תל אביב", "tel aviv", "tlv", "רמת גן", "ramat gan", "גבעתיים", "givatayim",
-    "בני ברק", "bnei brak", "bene beraq",
-    "ראשון לציון", "rishon lezion", "rishon le zion",
-    "חולון", "holon", "בת ים", "bat yam", "אור יהודה", "or yehuda",
-    # ירושלים
-    "ירושלים", "jerusalem", "מבשרת ציון", "mevaseret zion", "בית שמש", "beit shemesh", "bet shemesh",
-    # מודיעין
-    "מודיעין", "modiin", "שוהם", "shoham", "לוד", "lod", "רמלה", "ramla", "ramle",
-    "איירפורט סיטי", "airport city",
-]
+# הערים נמצאות בקובץ הגדרות אישי: settings.json (נשאר רק במחשב, לא עולה לגיטהאב).
+# אם אין קובץ כזה, משתמשים בדוגמה settings.example.json.
+_HERE = os.path.dirname(os.path.abspath(__file__))
 
+
+def _load_settings():
+    for name in ("settings.json", "settings.example.json"):
+        path = os.path.join(_HERE, name)
+        if os.path.exists(path):
+            with open(path, encoding="utf-8-sig") as f:
+                return json.load(f)
+    return {}
+
+
+SETTINGS = _load_settings()
+# שומרים רק משרות באזורים האלה
+MY_AREAS = SETTINGS.get("my_areas", [])
 # ערים בישראל שלא רוצים. משרה ב-"Haifa, Israel" תסונן, למרות שכתוב בה Israel.
-NOT_MY_AREAS = [
-    # על קו הרכבת של כפר סבא ופתח תקווה
-    "פתח תקווה", "פתח תקוה", "petah tikva", "petach tikva", "petah tiqva",
-    "כפר סבא", "kfar saba", "kefar sava", "רעננה", "raanana",
-    "הוד השרון", "hod hasharon", "ראש העין", "rosh haayin", "rosh ha ayin",
-    "הרצליה", "herzliya", "herzliyya", "herzelia",
-    "חיפה", "haifa", "יוקנעם", "yokneam", "yoqneam", "באר שבע", "beer sheva", "beersheba", "be er sheva",
-    "נתניה", "netanya", "קיסריה", "caesarea", "רחובות", "rehovot", "נס ציונה", "ness ziona", "nes ziona",
-    "מגדל העמק", "migdal haemek", "כרמיאל", "karmiel", "carmiel", "אשדוד", "ashdod", "אשקלון", "ashkelon",
-    "קריית גת", "kiryat gat", "נצרת", "nazareth", "עכו", "acre", "טבריה", "tiberias", "אילת", "eilat",
-    "יבנה", "yavne", "חדרה", "hadera", "עפולה", "afula", "דימונה", "dimona",
-]
+NOT_MY_AREAS = SETTINGS.get("not_my_areas", [])
 
 # משרות שכתוב בהן רק "ישראל" (כולל עבודה מהבית בישראל)
 ISRAEL_WORDS = ["ישראל", "israel"]
@@ -69,6 +61,8 @@ def _normalize(text):
 
 
 def _words_re(words):
+    if not words:
+        return re.compile(r"(?!)")      # רשימה ריקה: אף פעם לא מתאים
     return re.compile(r"\b(" + "|".join(re.escape(_normalize(w)) for w in words) + r")\b")
 
 

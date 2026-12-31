@@ -1,0 +1,23 @@
+{
+  "_הסבר": "דוגמה להגדרות. כדי לבחור אזור משלך, העתיקי את הקובץ ל-settings.json ושני בו את הערים. settings.json נשאר רק במחשב שלך ולא עולה לגיטהאב.",
+  "my_areas": [
+    "תל אביב", "tel aviv", "tlv", "רמת גן", "ramat gan", "גבעתיים", "givatayim",
+    "בני ברק", "bnei brak", "bene beraq",
+    "ראשון לציון", "rishon lezion", "rishon le zion",
+    "חולון", "holon", "בת ים", "bat yam", "אור יהודה", "or yehuda",
+    "ירושלים", "jerusalem", "מבשרת ציון", "mevaseret zion", "בית שמש", "beit shemesh", "bet shemesh",
+    "מודיעין", "modiin", "שוהם", "shoham", "לוד", "lod", "רמלה", "ramla", "ramle",
+    "איירפורט סיטי", "airport city"
+  ],
+  "not_my_areas": [
+    "פתח תקווה", "פתח תקוה", "petah tikva", "petach tikva", "petah tiqva",
+    "כפר סבא", "kfar saba", "kefar sava", "רעננה", "raanana",
+    "הוד השרון", "hod hasharon", "ראש העין", "rosh haayin", "rosh ha ayin",
+    "הרצליה", "herzliya", "herzliyya", "herzelia",
+    "חיפה", "haifa", "יוקנעם", "yokneam", "yoqneam", "באר שבע", "beer sheva", "beersheba", "be er sheva",
+    "נתניה", "netanya", "קיסריה", "caesarea", "רחובות", "rehovot", "נס ציונה", "ness ziona", "nes ziona",
+    "מגדל העמק", "migdal haemek", "כרמיאל", "karmiel", "carmiel", "אשדוד", "ashdod", "אשקלון", "ashkelon",
+    "קריית גת", "kiryat gat", "נצרת", "nazareth", "עכו", "acre", "טבריה", "tiberias", "אילת", "eilat",
+    "יבנה", "yavne", "חדרה", "hadera", "עפולה", "afula", "דימונה", "dimona"
+  ]
+}

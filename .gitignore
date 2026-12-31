@@ -5,6 +5,8 @@ __pycache__/
 # הנתונים האישיים: רשימת החברות והמשרות שנמצאו
 companies.json
 jobs.json
+# ההגדרות האישיות (האזורים שלי). הדוגמה settings.example.json כן עולה.
+settings.json
 *.tmp
 
 # הגדרות מקומיות של Claude Code
