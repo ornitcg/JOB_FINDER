@@ -10,6 +10,7 @@ import subprocess
 import time
 import urllib.error
 import urllib.request
+from html import unescape
 from html.parser import HTMLParser
 from urllib.parse import quote, unquote, urljoin, urlparse
 
@@ -519,6 +520,48 @@ def generic_jobs(html, base_url):
     return jobs
 
 
+# ---------- כרטיסי משרה ----------
+# יש אתרים (כמו קבוצת יעל) שבהם שם המשרה הוא כותרת ולא לינק, והלינק מסתתר בכפתור "שיתוף".
+CARD_START = re.compile(r"""<(?:div|li|article)\b[^>]*class=["'][^"']*\bjob[_-]?(?:item|card)\b[^"']*["'][^>]*>""", re.I)
+# כל כתובת עד סימן השאלה. כך מתוך ...facebook.com/sharer.php?u=https://site/jobs/123 נקבל גם את כתובת המשרה עצמה.
+CARD_ANY_URL = re.compile(r"""https?://[^\s"'<>&?]+""", re.I)
+CARD_JOB_PATH = re.compile(r"/(?:jobs?|positions?|careers?|משרות)/\S*\d", re.I)
+SOCIAL_HOSTS = re.compile(r"facebook|linkedin|whatsapp|twitter|x\.com|telegram|instagram|google", re.I)
+CARD_LOCATION = re.compile(r"(?:מיקום|location|עיר)\s*:\s*([^|]{2,60})", re.I)
+
+
+def _strip_tags(html):
+    """טקסט בלי תגיות. כל תגית הופכת ל-'|' כדי לדעת איפה נגמר כל חלק."""
+    text = re.sub(r"(?s)<(script|style)\b.*?</\1>", " ", html)
+    text = re.sub(r"<[^>]+>", " | ", text)
+    return " ".join(unescape(text).split())
+
+
+def card_jobs(html, base_url):
+    """קורא משרות מכרטיסים: שם מ-data-title או מהכותרת, לינק מתוך הכרטיס, ומיקום מהשורה 'מיקום:'."""
+    starts = [m.start() for m in CARD_START.finditer(html)]
+    jobs, seen = [], set()
+    for i, start in enumerate(starts):
+        card = html[start:starts[i + 1] if i + 1 < len(starts) else start + 20000]
+        m = re.search(r"""data-title=["']([^"']+)["']""", card) or \
+            re.search(r"(?s)<h[1-4][^>]*>(.*?)</h[1-4]>", card)
+        title = " ".join(unescape(re.sub(r"<[^>]+>", " ", m.group(1))).split()) if m else ""
+        url = ""
+        for u in CARD_ANY_URL.findall(unquote(card)):
+            p = urlparse(u)
+            if CARD_JOB_PATH.search(p.path) and not SOCIAL_HOSTS.search(p.netloc):
+                url = u
+                break
+        if not title or not url:
+            continue
+        loc = CARD_LOCATION.search(_strip_tags(card))
+        if url in seen:
+            continue
+        seen.add(url)
+        jobs.append({"title": title, "location": loc.group(1).strip(" |") if loc else "", "url": url})
+    return jobs
+
+
 CAREER_IN_URL = re.compile(r"career|jobs|positions|vacanc|hiring|join|work-with-us|"
                            r"קריירה|דרושים|משרות|הצטרפו", re.I)
 OPEN_POSITIONS_WORDS = ["open positions", "all jobs", "view jobs", "see jobs", "view openings",
@@ -556,6 +599,9 @@ def jobs_from_source(source):
     if source["kind"] == "page":
         page_url, html = fetch(source["url"])
         return generic_jobs(html, page_url)
+    if source["kind"] == "cards":
+        page_url, html = fetch(source["url"])
+        return card_jobs(html, page_url)
     return jobs_from_ats(source["kind"], source["slug"])
 
 
@@ -636,6 +682,9 @@ def _search_jobs(company):
                 pass
         # 2. קישורים שנראים כמו משרות?
         if CAREER_IN_URL.search(_url_text(page_url)):
+            jobs = card_jobs(page_html, page_url)
+            if jobs:
+                return jobs, "נמצא בכרטיסי משרה", {"kind": "cards", "url": page_url}
             jobs = generic_jobs(page_html, page_url)
             if jobs:
                 return jobs, "נמצא בעמוד הקריירה", {"kind": "page", "url": page_url}
